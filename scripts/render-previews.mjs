@@ -1,0 +1,169 @@
+import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { bundle } from '@remotion/bundler';
+import { renderMedia, selectComposition } from '@remotion/renderer';
+
+/**
+ * Renders lightweight iOS Safari-compatible MP4 previews (1280x720, 30fps,
+ * H.264 High/Main yuv420p, +faststart, no audio) into public/videos/.
+ *
+ * Usage:
+ *   npm run render:previews
+ *   npm run render:previews -- AnatomyBreakdown25D
+ */
+const PREVIEW_SCENES = [
+  {
+    compositionId: 'AnatomyBreakdown25D',
+    outputName: '01_AnatomyBreakdown25D_demo.mp4',
+  },
+  {
+    compositionId: 'CauseEffectFlow25D',
+    outputName: '02_CauseEffectFlow25D_demo.mp4',
+  },
+];
+
+function detectBrowserExecutable() {
+  const candidates = [
+    process.env.REMOTION_BROWSER_EXECUTABLE,
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+function hasSystemFfmpeg() {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function main() {
+  const filterArgs = process.argv.slice(2);
+  const targets =
+    filterArgs.length > 0
+      ? PREVIEW_SCENES.filter((s) => filterArgs.includes(s.compositionId))
+      : PREVIEW_SCENES;
+
+  if (targets.length === 0) {
+    console.error(`No matching compositions found for: ${filterArgs.join(', ')}`);
+    process.exit(1);
+  }
+
+  const outDir = path.resolve('public/videos');
+  mkdirSync(outDir, { recursive: true });
+
+  const browserExecutable = detectBrowserExecutable();
+  const useSystemFfmpeg = hasSystemFfmpeg();
+
+  console.log('[render:previews] Bundling Remotion entry src/remotion/index.ts...');
+  if (browserExecutable) {
+    console.log(`[render:previews] Using browser: ${browserExecutable}`);
+  }
+
+  const serveUrl = await bundle({
+    entryPoint: path.resolve('src/remotion/index.ts'),
+    publicDir: path.resolve('public'),
+  });
+
+  for (const scene of targets) {
+    const finalPath = path.join(outDir, scene.outputName);
+    const rawPath = path.join(outDir, `.tmp_${scene.outputName}`);
+
+    console.log(`\n[render:previews] Rendering ${scene.compositionId} -> ${scene.outputName} (1280x720 @ 30fps)...`);
+
+    const composition = await selectComposition({
+      serveUrl,
+      id: scene.compositionId,
+      browserExecutable,
+      chromiumOptions: {
+        gl: 'angle',
+        headless: true,
+      },
+    });
+
+    // Scale 1920x1080 -> 1280x720 (exact 2/3) while preserving full 4K-ready component definitions
+    const renderWidth = 1280;
+    const renderHeight = 720;
+
+    let lastLogged = -1;
+    await renderMedia({
+      composition: {
+        ...composition,
+        width: renderWidth,
+        height: renderHeight,
+      },
+      serveUrl,
+      codec: 'h264',
+      pixelFormat: 'yuv420p',
+      crf: 21,
+      muted: true,
+      imageFormat: 'jpeg',
+      jpegQuality: 92,
+      concurrency: 2,
+      outputLocation: useSystemFfmpeg ? rawPath : finalPath,
+      browserExecutable,
+      chromiumOptions: {
+        gl: 'angle',
+        headless: true,
+      },
+      onProgress: ({ progress }) => {
+        const pct = Math.floor(progress * 100);
+        if (pct >= lastLogged + 20 || pct === 100) {
+          lastLogged = pct;
+          console.log(`  [${scene.compositionId}] ${pct}%`);
+        }
+      },
+    });
+
+    if (useSystemFfmpeg) {
+      // Guarantee iOS Safari faststart moov atom, strict yuv420p H.264 baseline/main compatibility, zero audio track
+      execFileSync(
+        'ffmpeg',
+        [
+          '-y',
+          '-i',
+          rawPath,
+          '-c:v',
+          'libx264',
+          '-profile:v',
+          'main',
+          '-level',
+          '4.0',
+          '-pix_fmt',
+          'yuv420p',
+          '-crf',
+          '21',
+          '-preset',
+          'medium',
+          '-an',
+          '-movflags',
+          '+faststart',
+          finalPath,
+        ],
+        { stdio: 'pipe' }
+      );
+      rmSync(rawPath, { force: true });
+    }
+
+    const sizeKb = (statSync(finalPath).size / 1024).toFixed(1);
+    console.log(`  [done] ${finalPath} (${sizeKb} KB)`);
+  }
+
+  console.log('\n[render:previews] All preview MP4s rendered successfully.');
+}
+
+main().catch((err) => {
+  console.error('[render:previews] Failed:', err);
+  process.exit(1);
+});

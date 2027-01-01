@@ -1,4 +1,4 @@
-import { useVideoConfig } from 'remotion';
+import { staticFile, useVideoConfig } from 'remotion';
 
 /**
  * AutoEdit V3/V4 — Editorial Cinematic Visual DNA
@@ -169,6 +169,14 @@ export function resolveAssetUrl(url: string): string {
   if (!url) return url;
   if (/^(https?:|data:|blob:|\/)/i.test(url)) {
     return url;
+  }
+  const clean = url.replace(/^\.\//, '');
+  if (
+    typeof window !== 'undefined' &&
+    typeof (window as unknown as { remotion_staticBase?: string })
+      .remotion_staticBase === 'string'
+  ) {
+    return staticFile(clean);
   }
   return url;
 }

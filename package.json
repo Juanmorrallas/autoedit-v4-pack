@@ -8,16 +8,21 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "render:previews": "node scripts/render-previews.mjs"
   },
   "dependencies": {
-    "@remotion/player": "^4.0.286",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "remotion": "^4.0.286",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@fontsource/instrument-serif": "^6.0.1",
+    "@fontsource/inter": "^6.0.2",
+    "@fontsource/jetbrains-mono": "^6.0.2",
+    "@remotion/bundler": "^4.0.553",
+    "@remotion/renderer": "^4.0.553",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

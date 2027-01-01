@@ -34,11 +34,13 @@ jobs:
       - name: Typecheck & build Vite bundle
         run: npm run build
 
-      - name: Verify demo PNG assets in dist/demo
+      - name: Verify demo PNG assets and MP4 previews in dist
         run: |
           test -f dist/demo/camera-lens.png
           test -f dist/demo/chronograph.png
           test -f dist/demo/precision-tool.png
+          test -f dist/videos/01_AnatomyBreakdown25D_demo.mp4
+          test -f dist/videos/02_CauseEffectFlow25D_demo.mp4
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
