@@ -62,11 +62,11 @@ export const CauseEffectFlow25DSchema = z.object({
 export type CauseEffectFlow25DProps = z.infer<typeof CauseEffectFlow25DSchema>;
 
 export const defaultCauseEffectFlow25DProps: CauseEffectFlow25DProps = {
-  layout: 'left',
+  layout: 'diagonal',
   cameraStyle: 'whip-pan',
   lightOrigin: 'top-left',
   accentColor: '#FF2E2E',
-  pacing: 'editorial',
+  pacing: 'snappy',
   mirror: false,
   sourceAssetUrl: './demo/mechanical-bearing.png',
   targetAssetUrl: './demo/precision-tool.png',

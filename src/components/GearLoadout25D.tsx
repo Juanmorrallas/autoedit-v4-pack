@@ -64,7 +64,7 @@ export type GearLoadout25DProps = z.infer<typeof GearLoadout25DSchema>;
 export const defaultGearLoadout25DProps: GearLoadout25DProps = {
   layout: 'diagonal',
   cameraStyle: 'orbit-drift',
-  lightOrigin: 'top-center',
+  lightOrigin: 'top-right',
   accentColor: '#FF2E2E',
   pacing: 'editorial',
   mirror: false,

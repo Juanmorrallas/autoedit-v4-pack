@@ -15,27 +15,27 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 const PREVIEW_SCENES = [
   {
     compositionId: 'AnatomyBreakdown25D',
-    outputName: '01_AnatomyBreakdown25D_demo.mp4',
+    outputName: '01_AnatomyBreakdown25D_v4.mp4',
   },
   {
     compositionId: 'CauseEffectFlow25D',
-    outputName: '02_CauseEffectFlow25D_demo.mp4',
+    outputName: '02_CauseEffectFlow25D_v4.mp4',
   },
   {
     compositionId: 'GearLoadout25D',
-    outputName: '03_GearLoadout25D_demo.mp4',
+    outputName: '03_GearLoadout25D_v4.mp4',
   },
   {
     compositionId: 'BigStatImpact25D',
-    outputName: '04_BigStatImpact25D_demo.mp4',
+    outputName: '04_BigStatImpact25D_v4.mp4',
   },
   {
     compositionId: 'TimePassage25D',
-    outputName: '05_TimePassage25D_demo.mp4',
+    outputName: '05_TimePassage25D_v4.mp4',
   },
   {
     compositionId: 'MultiStepPlan25D',
-    outputName: '06_MultiStepPlan25D_demo.mp4',
+    outputName: '06_MultiStepPlan25D_v4.mp4',
   },
 ];
 
@@ -126,7 +126,7 @@ async function main() {
       muted: true,
       imageFormat: 'jpeg',
       jpegQuality: 92,
-      concurrency: 2,
+      concurrency: 4,
       outputLocation: useSystemFfmpeg ? rawPath : finalPath,
       browserExecutable,
       chromiumOptions: {

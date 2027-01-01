@@ -64,11 +64,11 @@ export const TimePassage25DSchema = z.object({
 export type TimePassage25DProps = z.infer<typeof TimePassage25DSchema>;
 
 export const defaultTimePassage25DProps: TimePassage25DProps = {
-  layout: 'split',
+  layout: 'right',
   cameraStyle: 'push-in',
   lightOrigin: 'top-left',
   accentColor: '#FF2E2E',
-  pacing: 'editorial',
+  pacing: 'dramatic',
   assetUrl: './demo/chronograph.png',
   microLabel: 'SALTO TEMPORAL // JORNADA REAL',
   fromTime: '06:00',
