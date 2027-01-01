@@ -2,10 +2,18 @@ import { staticFile, useVideoConfig } from 'remotion';
 import { z } from 'zod';
 
 /**
- * AutoEdit V3/V4 — Editorial Cinematic Visual DNA + Parametric Stage Engine
- * Dark Apple Keynote / modern documentary aesthetic.
- * Zero PowerPoint cards, zero 2-line paragraphs, zero neon borders, zero static cameras.
+ * AutoEdit V4.5 — Editorial Cinematic Visual DNA + Dynamic Atmosphere Engine
+ * Supports 4 interchangeable cinematic atmospheres (`moodPreset`), parametric camera/layout/lighting,
+ * mixed Apple Keynote typography, and zero-PowerPoint restraint.
  */
+
+export const MoodPresetSchema = z.enum([
+  'industrial-tech',
+  'outdoor-field',
+  'high-energy',
+  'editorial-doc',
+]);
+export type MoodPreset = z.infer<typeof MoodPresetSchema>;
 
 export const StageLayoutSchema = z.enum([
   'left',
@@ -42,9 +50,10 @@ export const AccentColorSchema = z
 
 /**
  * Reusable parametric stage fields spread into every 2.5D scene Zod schema
- * so AutoEdit V3 can dynamically vary layout, camera, lighting, accent, and pacing.
+ * so AutoEdit V3/V4 can dynamically vary atmosphere, layout, camera, lighting, accent, and pacing.
  */
 export const parametricStageFields = {
+  moodPreset: MoodPresetSchema.default('industrial-tech'),
   layout: StageLayoutSchema.default('left'),
   cameraStyle: CameraStyleSchema.default('whip-pan'),
   lightOrigin: LightOriginSchema.default('top-center'),
@@ -54,6 +63,124 @@ export const parametricStageFields = {
 
 export const ParametricStageSchema = z.object(parametricStageFields);
 export type ParametricStageProps = z.infer<typeof ParametricStageSchema>;
+
+export interface MoodThemeConfig {
+  id: MoodPreset;
+  bgDeep: string;
+  bgMid: string;
+  bgSpot: string;
+  horizonTint: string;
+  defaultAccent: string;
+  beamCore: string;
+  beamMid: string;
+  beamOuter: string;
+  innerShaftCore: string;
+  innerShaftMid: string;
+  floorSpill: string;
+  particleLight: string;
+  particleScale: number;
+  particleDriftMult: number;
+  vignetteEdgeAlpha: number;
+  grainOpacity: number;
+  halationWarm: string;
+  springStiffnessMult: number;
+  springMassMult: number;
+}
+
+export const MOOD_PRESETS: Record<MoodPreset, MoodThemeConfig> = {
+  'industrial-tech': {
+    id: 'industrial-tech',
+    bgDeep: '#07090C',
+    bgMid: '#0A0E14',
+    bgSpot: '#101722',
+    horizonTint: 'rgba(16, 23, 33, 0.42)',
+    defaultAccent: '#FF2E2E',
+    beamCore: 'rgba(226, 238, 255, 0.13)',
+    beamMid: 'rgba(176, 204, 240, 0.07)',
+    beamOuter: 'rgba(130, 165, 210, 0.03)',
+    innerShaftCore: 'rgba(235, 244, 255, 0.16)',
+    innerShaftMid: 'rgba(185, 212, 248, 0.055)',
+    floorSpill: 'rgba(190, 215, 245, 0.08)',
+    particleLight: 'rgba(225, 236, 250, 0.95)',
+    particleScale: 1.0,
+    particleDriftMult: 1.0,
+    vignetteEdgeAlpha: 0.78,
+    grainOpacity: 0.048,
+    halationWarm: 'rgba(255, 240, 234, 0.032)',
+    springStiffnessMult: 1.0,
+    springMassMult: 1.0,
+  },
+  'outdoor-field': {
+    id: 'outdoor-field',
+    bgDeep: '#091315',
+    bgMid: '#0C1A1D',
+    bgSpot: '#152B2E',
+    horizonTint: 'rgba(18, 38, 40, 0.48)',
+    defaultAccent: '#F59E0B',
+    beamCore: 'rgba(255, 224, 164, 0.16)',
+    beamMid: 'rgba(245, 186, 98, 0.085)',
+    beamOuter: 'rgba(180, 152, 96, 0.035)',
+    innerShaftCore: 'rgba(255, 236, 194, 0.19)',
+    innerShaftMid: 'rgba(245, 190, 108, 0.075)',
+    floorSpill: 'rgba(235, 194, 126, 0.1)',
+    particleLight: 'rgba(255, 236, 198, 0.92)',
+    particleScale: 1.25,
+    particleDriftMult: 1.25,
+    vignetteEdgeAlpha: 0.74,
+    grainOpacity: 0.044,
+    halationWarm: 'rgba(255, 218, 150, 0.052)',
+    springStiffnessMult: 0.94,
+    springMassMult: 1.06,
+  },
+  'high-energy': {
+    id: 'high-energy',
+    bgDeep: '#050608',
+    bgMid: '#090B0F',
+    bgSpot: '#141822',
+    horizonTint: 'rgba(18, 22, 32, 0.46)',
+    defaultAccent: '#FF2E2E',
+    beamCore: 'rgba(246, 250, 255, 0.18)',
+    beamMid: 'rgba(202, 220, 248, 0.09)',
+    beamOuter: 'rgba(145, 175, 225, 0.035)',
+    innerShaftCore: 'rgba(255, 255, 255, 0.21)',
+    innerShaftMid: 'rgba(210, 228, 255, 0.08)',
+    floorSpill: 'rgba(215, 230, 255, 0.1)',
+    particleLight: 'rgba(240, 246, 255, 0.96)',
+    particleScale: 0.92,
+    particleDriftMult: 1.45,
+    vignetteEdgeAlpha: 0.88,
+    grainOpacity: 0.056,
+    halationWarm: 'rgba(255, 232, 228, 0.045)',
+    springStiffnessMult: 1.22,
+    springMassMult: 0.86,
+  },
+  'editorial-doc': {
+    id: 'editorial-doc',
+    bgDeep: '#0E0C0A',
+    bgMid: '#15120F',
+    bgSpot: '#221C16',
+    horizonTint: 'rgba(34, 26, 20, 0.48)',
+    defaultAccent: '#E05A3F',
+    beamCore: 'rgba(255, 232, 202, 0.14)',
+    beamMid: 'rgba(228, 192, 150, 0.075)',
+    beamOuter: 'rgba(176, 140, 102, 0.032)',
+    innerShaftCore: 'rgba(255, 238, 212, 0.17)',
+    innerShaftMid: 'rgba(224, 186, 142, 0.065)',
+    floorSpill: 'rgba(220, 186, 148, 0.09)',
+    particleLight: 'rgba(255, 238, 216, 0.88)',
+    particleScale: 1.05,
+    particleDriftMult: 0.85,
+    vignetteEdgeAlpha: 0.82,
+    grainOpacity: 0.072,
+    halationWarm: 'rgba(255, 220, 182, 0.055)',
+    springStiffnessMult: 0.92,
+    springMassMult: 1.1,
+  },
+};
+
+export function getMoodTheme(moodPreset: MoodPreset = 'industrial-tech'): MoodThemeConfig {
+  return MOOD_PRESETS[moodPreset] ?? MOOD_PRESETS['industrial-tech'];
+}
 
 export interface SpringPreset {
   damping: number;
@@ -94,15 +221,10 @@ export const EDITORIAL_V3 = {
     mono: "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace",
   },
   springs: {
-    /** Heavy cinema dolly with organic inertia and clean settle */
     cameraGlide: { damping: 24, stiffness: 48, mass: 1.35 },
-    /** Energetic whip-pan transition with smooth braking */
     whipPan: { damping: 20, stiffness: 78, mass: 1.05 },
-    /** Editorial typography reveal */
     textReveal: { damping: 22, stiffness: 118, mass: 0.9 },
-    /** Surgical 1px leader-line draw */
     lineDraw: { damping: 26, stiffness: 92, mass: 1.0 },
-    /** Micro-node & indicator lock-in */
     microLock: { damping: 18, stiffness: 165, mass: 0.65 },
   } satisfies SpringSuite,
   baseResolution: {
@@ -113,28 +235,50 @@ export const EDITORIAL_V3 = {
 } as const;
 
 /**
- * Returns dynamically tuned spring physics for the selected editorial pacing.
+ * Returns dynamically tuned spring physics for the selected editorial pacing
+ * and optional `moodPreset` (e.g. 'high-energy' tightens & accelerates springs).
  */
-export function getSpringsForPacing(pacing: Pacing = 'editorial'): SpringSuite {
-  if (pacing === 'snappy') {
-    return {
-      cameraGlide: { damping: 22, stiffness: 86, mass: 0.95 },
-      whipPan: { damping: 18, stiffness: 128, mass: 0.82 },
-      textReveal: { damping: 20, stiffness: 168, mass: 0.72 },
-      lineDraw: { damping: 24, stiffness: 142, mass: 0.78 },
-      microLock: { damping: 16, stiffness: 220, mass: 0.55 },
-    };
+export function getSpringsForPacing(
+  pacing: Pacing = 'editorial',
+  moodPreset: MoodPreset = 'industrial-tech'
+): SpringSuite {
+  const base: SpringSuite =
+    pacing === 'snappy'
+      ? {
+          cameraGlide: { damping: 22, stiffness: 86, mass: 0.95 },
+          whipPan: { damping: 18, stiffness: 128, mass: 0.82 },
+          textReveal: { damping: 20, stiffness: 168, mass: 0.72 },
+          lineDraw: { damping: 24, stiffness: 142, mass: 0.78 },
+          microLock: { damping: 16, stiffness: 220, mass: 0.55 },
+        }
+      : pacing === 'dramatic'
+        ? {
+            cameraGlide: { damping: 26, stiffness: 32, mass: 1.75 },
+            whipPan: { damping: 22, stiffness: 52, mass: 1.45 },
+            textReveal: { damping: 24, stiffness: 76, mass: 1.25 },
+            lineDraw: { damping: 28, stiffness: 62, mass: 1.3 },
+            microLock: { damping: 20, stiffness: 115, mass: 0.9 },
+          }
+        : EDITORIAL_V3.springs;
+
+  const mood = getMoodTheme(moodPreset);
+  if (mood.springStiffnessMult === 1 && mood.springMassMult === 1) {
+    return base;
   }
-  if (pacing === 'dramatic') {
-    return {
-      cameraGlide: { damping: 26, stiffness: 32, mass: 1.75 },
-      whipPan: { damping: 22, stiffness: 52, mass: 1.45 },
-      textReveal: { damping: 24, stiffness: 76, mass: 1.25 },
-      lineDraw: { damping: 28, stiffness: 62, mass: 1.3 },
-      microLock: { damping: 20, stiffness: 115, mass: 0.9 },
-    };
-  }
-  return EDITORIAL_V3.springs;
+
+  const tune = (s: SpringPreset): SpringPreset => ({
+    damping: s.damping,
+    stiffness: Math.round(s.stiffness * mood.springStiffnessMult),
+    mass: Number((s.mass * mood.springMassMult).toFixed(2)),
+  });
+
+  return {
+    cameraGlide: tune(base.cameraGlide),
+    whipPan: tune(base.whipPan),
+    textReveal: tune(base.textReveal),
+    lineDraw: tune(base.lineDraw),
+    microLock: tune(base.microLock),
+  };
 }
 
 /**
@@ -203,7 +347,12 @@ export type SfxCueKind =
   | 'spotlight_shift'
   | 'stat_roll'
   | 'light_sweep'
-  | 'step_lock';
+  | 'step_lock'
+  | 'metal_snap'
+  | 'marker_stroke'
+  | 'fail_buzz'
+  | 'success_chime'
+  | 'route_ping';
 
 export interface SfxCue {
   id: string;
@@ -261,8 +410,7 @@ export interface HeadlineSegment {
 
 /**
  * Parses editorial headlines where words wrapped in *asterisks* render
- * in Italic Serif Accent color (default #FF2E2E). Also supports an optional
- * fallback `accentWord` match when no asterisks are provided.
+ * in Italic Serif Accent color. Also supports an optional fallback `accentWord`.
  */
 export function parseMixedHeadline(
   rawText: string,
@@ -294,8 +442,7 @@ export function parseMixedHeadline(
 }
 
 /**
- * Deterministic pseudo-random generator (Mulberry32) so Remotion frames
- * are 100% reproducible across parallel workers and scrubbing.
+ * Deterministic pseudo-random generator (Mulberry32) for flicker-free Remotion frames.
  */
 export function createSeededRandom(seed: number): () => number {
   let a = seed >>> 0;

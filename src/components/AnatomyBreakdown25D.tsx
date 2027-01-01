@@ -76,6 +76,7 @@ export const AnatomyBreakdown25DSchema = z.object({
 export type AnatomyBreakdown25DProps = z.infer<typeof AnatomyBreakdown25DSchema>;
 
 export const defaultAnatomyBreakdown25DProps: AnatomyBreakdown25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'left',
   cameraStyle: 'whip-pan',
   lightOrigin: 'top-center',
@@ -361,6 +362,7 @@ export const AnatomyBreakdown25D: React.FC<AnatomyBreakdown25DProps> = (rawProps
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={props.beamIntensity}
       lightOrigin={props.lightOrigin}

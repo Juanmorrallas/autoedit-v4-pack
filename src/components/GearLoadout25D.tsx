@@ -62,6 +62,7 @@ export const GearLoadout25DSchema = z.object({
 export type GearLoadout25DProps = z.infer<typeof GearLoadout25DSchema>;
 
 export const defaultGearLoadout25DProps: GearLoadout25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'diagonal',
   cameraStyle: 'orbit-drift',
   lightOrigin: 'top-right',
@@ -322,6 +323,7 @@ export const GearLoadout25D: React.FC<GearLoadout25DProps> = (rawProps) => {
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={props.beamIntensity * 0.8}
       lightOrigin={props.lightOrigin}

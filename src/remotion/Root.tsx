@@ -1,37 +1,60 @@
 import React from 'react';
 import { Composition } from 'remotion';
 import {
+  ACTION_MECHANISM_DURATION,
   ANATOMY_BREAKDOWN_DURATION,
+  ActionMechanism25D,
+  ActionMechanism25DSchema,
   AnatomyBreakdown25D,
   AnatomyBreakdown25DSchema,
   BIG_STAT_IMPACT_DURATION,
   BigStatImpact25D,
   BigStatImpact25DSchema,
   CAUSE_EFFECT_FLOW_DURATION,
+  CHALLENGE_PROGRESS_DURATION,
+  CHAPTER_REVEAL_DURATION,
   CauseEffectFlow25D,
   CauseEffectFlow25DSchema,
+  ChallengeProgress25D,
+  ChallengeProgress25DSchema,
+  ChapterReveal25D,
+  ChapterReveal25DSchema,
   GEAR_LOADOUT_DURATION,
   GearLoadout25D,
   GearLoadout25DSchema,
+  HIGHLIGHT_PROOF_DURATION,
+  HighlightProof25D,
+  HighlightProof25DSchema,
   MULTI_STEP_PLAN_DURATION,
   MultiStepPlan25D,
   MultiStepPlan25DSchema,
+  ROUTE_MAP_DURATION,
+  RouteMap25D,
+  RouteMap25DSchema,
+  SPLIT_COMPARE_DURATION,
+  SplitCompare25D,
+  SplitCompare25DSchema,
   TIME_PASSAGE_DURATION,
   TimePassage25D,
   TimePassage25DSchema,
+  defaultActionMechanism25DProps,
   defaultAnatomyBreakdown25DProps,
   defaultBigStatImpact25DProps,
   defaultCauseEffectFlow25DProps,
+  defaultChallengeProgress25DProps,
+  defaultChapterReveal25DProps,
   defaultGearLoadout25DProps,
+  defaultHighlightProof25DProps,
   defaultMultiStepPlan25DProps,
+  defaultRouteMap25DProps,
+  defaultSplitCompare25DProps,
   defaultTimePassage25DProps,
 } from '../components';
 import './fonts';
 
 /**
- * Remotion 4 Root for AutoEdit V4 Pack (6 parametric 2.5D editorial scenes).
+ * Remotion 4 Root for AutoEdit V4.5 Pack (12 parametric 2.5D editorial scenes + 4 atmospheres).
  * Base resolution: 1920x1080 @ 30fps (natively scalable to 720p previews or 4K UHD).
- * Drop-in compatible with AutoEdit V3 local studio pipeline.
  */
 export const RemotionRoot: React.FC = () => {
   return (
@@ -46,7 +69,6 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={defaultAnatomyBreakdown25DProps}
       />
-
       <Composition
         id="CauseEffectFlow25D"
         component={CauseEffectFlow25D}
@@ -57,7 +79,6 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={defaultCauseEffectFlow25DProps}
       />
-
       <Composition
         id="GearLoadout25D"
         component={GearLoadout25D}
@@ -68,7 +89,6 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={defaultGearLoadout25DProps}
       />
-
       <Composition
         id="BigStatImpact25D"
         component={BigStatImpact25D}
@@ -79,7 +99,6 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={defaultBigStatImpact25DProps}
       />
-
       <Composition
         id="TimePassage25D"
         component={TimePassage25D}
@@ -90,7 +109,6 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={defaultTimePassage25DProps}
       />
-
       <Composition
         id="MultiStepPlan25D"
         component={MultiStepPlan25D}
@@ -100,6 +118,66 @@ export const RemotionRoot: React.FC = () => {
         width={1920}
         height={1080}
         defaultProps={defaultMultiStepPlan25DProps}
+      />
+      <Composition
+        id="ActionMechanism25D"
+        component={ActionMechanism25D}
+        schema={ActionMechanism25DSchema}
+        durationInFrames={ACTION_MECHANISM_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultActionMechanism25DProps}
+      />
+      <Composition
+        id="SplitCompare25D"
+        component={SplitCompare25D}
+        schema={SplitCompare25DSchema}
+        durationInFrames={SPLIT_COMPARE_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultSplitCompare25DProps}
+      />
+      <Composition
+        id="HighlightProof25D"
+        component={HighlightProof25D}
+        schema={HighlightProof25DSchema}
+        durationInFrames={HIGHLIGHT_PROOF_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultHighlightProof25DProps}
+      />
+      <Composition
+        id="ChallengeProgress25D"
+        component={ChallengeProgress25D}
+        schema={ChallengeProgress25DSchema}
+        durationInFrames={CHALLENGE_PROGRESS_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultChallengeProgress25DProps}
+      />
+      <Composition
+        id="RouteMap25D"
+        component={RouteMap25D}
+        schema={RouteMap25DSchema}
+        durationInFrames={ROUTE_MAP_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultRouteMap25DProps}
+      />
+      <Composition
+        id="ChapterReveal25D"
+        component={ChapterReveal25D}
+        schema={ChapterReveal25DSchema}
+        durationInFrames={CHAPTER_REVEAL_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultChapterReveal25DProps}
       />
     </>
   );

@@ -71,3 +71,67 @@ export {
   type MultiStepPlan25DProps,
   type PlanStep,
 } from './MultiStepPlan25D';
+
+export {
+  ActionMechanism25D,
+  ActionMechanism25DSchema,
+  ActionAssetSchema,
+  InteractionModeSchema,
+  ACTION_MECHANISM_DURATION,
+  defaultActionMechanism25DProps,
+  getActionMechanismSfxCues,
+  type ActionMechanism25DProps,
+  type ActionAsset,
+  type InteractionMode,
+} from './ActionMechanism25D';
+
+export {
+  SplitCompare25D,
+  SplitCompare25DSchema,
+  SPLIT_COMPARE_DURATION,
+  defaultSplitCompare25DProps,
+  getSplitCompareSfxCues,
+  type SplitCompare25DProps,
+} from './SplitCompare25D';
+
+export {
+  HighlightProof25D,
+  HighlightProof25DSchema,
+  HIGHLIGHT_PROOF_DURATION,
+  defaultHighlightProof25DProps,
+  getHighlightProofSfxCues,
+  type HighlightProof25DProps,
+} from './HighlightProof25D';
+
+export {
+  ChallengeProgress25D,
+  ChallengeProgress25DSchema,
+  ChallengeAttemptSchema,
+  AttemptStatusSchema,
+  CHALLENGE_PROGRESS_DURATION,
+  defaultChallengeProgress25DProps,
+  getChallengeProgressSfxCues,
+  type ChallengeProgress25DProps,
+  type ChallengeAttempt,
+  type AttemptStatus,
+} from './ChallengeProgress25D';
+
+export {
+  RouteMap25D,
+  RouteMap25DSchema,
+  RouteWaypointSchema,
+  ROUTE_MAP_DURATION,
+  defaultRouteMap25DProps,
+  getRouteMapSfxCues,
+  type RouteMap25DProps,
+  type RouteWaypoint,
+} from './RouteMap25D';
+
+export {
+  ChapterReveal25D,
+  ChapterReveal25DSchema,
+  CHAPTER_REVEAL_DURATION,
+  defaultChapterReveal25DProps,
+  getChapterRevealSfxCues,
+  type ChapterReveal25DProps,
+} from './ChapterReveal25D';

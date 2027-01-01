@@ -201,6 +201,36 @@ body {
   color: var(--accent-red);
 }
 
+.ae-mood-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border-subtle);
+  background: rgba(245, 247, 250, 0.04);
+  color: var(--ink-secondary);
+}
+
+.ae-mood-badge[data-mood='outdoor-field'] {
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.ae-mood-badge[data-mood='high-energy'] {
+  border-color: rgba(255, 46, 46, 0.45);
+  color: #ff4d4d;
+  background: rgba(255, 46, 46, 0.09);
+}
+
+.ae-mood-badge[data-mood='editorial-doc'] {
+  border-color: rgba(224, 90, 63, 0.45);
+  color: #e8836b;
+  background: rgba(224, 90, 63, 0.09);
+}
+
 .ae-download-btn {
   display: inline-flex;
   align-items: center;

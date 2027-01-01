@@ -37,6 +37,30 @@ const PREVIEW_SCENES = [
     compositionId: 'MultiStepPlan25D',
     outputName: '06_MultiStepPlan25D_v4.mp4',
   },
+  {
+    compositionId: 'ActionMechanism25D',
+    outputName: '07_ActionMechanism25D_v4.mp4',
+  },
+  {
+    compositionId: 'SplitCompare25D',
+    outputName: '08_SplitCompare25D_v4.mp4',
+  },
+  {
+    compositionId: 'HighlightProof25D',
+    outputName: '09_HighlightProof25D_v4.mp4',
+  },
+  {
+    compositionId: 'ChallengeProgress25D',
+    outputName: '10_ChallengeProgress25D_v4.mp4',
+  },
+  {
+    compositionId: 'RouteMap25D',
+    outputName: '11_RouteMap25D_v4.mp4',
+  },
+  {
+    compositionId: 'ChapterReveal25D',
+    outputName: '12_ChapterReveal25D_v4.mp4',
+  },
 ];
 
 function detectBrowserExecutable() {

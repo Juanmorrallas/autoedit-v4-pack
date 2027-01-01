@@ -60,6 +60,7 @@ export const CauseEffectFlow25DSchema = z.object({
 export type CauseEffectFlow25DProps = z.infer<typeof CauseEffectFlow25DSchema>;
 
 export const defaultCauseEffectFlow25DProps: CauseEffectFlow25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'diagonal',
   cameraStyle: 'whip-pan',
   lightOrigin: 'top-center',
@@ -284,6 +285,7 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={lerp(props.beamIntensity * 0.65, props.beamIntensity * 1.25, cleanLightBloom)}
       lightOrigin={frame < HIT_BEATS.whipMid ? 'rim-back' : 'top-center'}

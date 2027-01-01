@@ -34,20 +34,26 @@ jobs:
       - name: Typecheck & build Vite bundle
         run: npm run build
 
-      - name: Verify demo PNG assets and 6 v4 MP4 previews in dist
+      - name: Verify 9 demo PNG assets and 12 v4 MP4 previews in dist
         run: |
-          test -f dist/demo/camera-lens.png
-          test -f dist/demo/chronograph.png
-          test -f dist/demo/precision-tool.png
-          test -f dist/demo/field-flashlight.png
-          test -f dist/demo/mechanical-bearing.png
-          test -f dist/demo/torque-driver.png
-          test -f dist/videos/01_AnatomyBreakdown25D_v4.mp4
-          test -f dist/videos/02_CauseEffectFlow25D_v4.mp4
-          test -f dist/videos/03_GearLoadout25D_v4.mp4
-          test -f dist/videos/04_BigStatImpact25D_v4.mp4
-          test -f dist/videos/05_TimePassage25D_v4.mp4
-          test -f dist/videos/06_MultiStepPlan25D_v4.mp4
+          for f in camera-lens chronograph precision-tool field-flashlight mechanical-bearing torque-driver steel-gear-hub titanium-bolt carbon-carabiner; do
+            test -f "dist/demo/${f}.png"
+          done
+          for v in \
+            01_AnatomyBreakdown25D_v4.mp4 \
+            02_CauseEffectFlow25D_v4.mp4 \
+            03_GearLoadout25D_v4.mp4 \
+            04_BigStatImpact25D_v4.mp4 \
+            05_TimePassage25D_v4.mp4 \
+            06_MultiStepPlan25D_v4.mp4 \
+            07_ActionMechanism25D_v4.mp4 \
+            08_SplitCompare25D_v4.mp4 \
+            09_HighlightProof25D_v4.mp4 \
+            10_ChallengeProgress25D_v4.mp4 \
+            11_RouteMap25D_v4.mp4 \
+            12_ChapterReveal25D_v4.mp4; do
+            test -f "dist/videos/${v}"
+          done
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

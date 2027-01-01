@@ -65,6 +65,7 @@ export const TimePassage25DSchema = z.object({
 export type TimePassage25DProps = z.infer<typeof TimePassage25DSchema>;
 
 export const defaultTimePassage25DProps: TimePassage25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'center',
   cameraStyle: 'push-in',
   lightOrigin: 'top-left',
@@ -487,6 +488,7 @@ export const TimePassage25D: React.FC<TimePassage25DProps> = (rawProps) => {
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={props.beamIntensity * 0.78}
       lightOrigin={props.lightOrigin}

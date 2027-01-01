@@ -60,6 +60,7 @@ export const BigStatImpact25DSchema = z.object({
 export type BigStatImpact25DProps = z.infer<typeof BigStatImpact25DSchema>;
 
 export const defaultBigStatImpact25DProps: BigStatImpact25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'center',
   cameraStyle: 'push-in',
   lightOrigin: 'rim-back',
@@ -224,6 +225,7 @@ export const BigStatImpact25D: React.FC<BigStatImpact25DProps> = (rawProps) => {
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={props.beamIntensity}
       lightOrigin={props.lightOrigin}

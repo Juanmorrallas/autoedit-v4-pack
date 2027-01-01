@@ -64,6 +64,7 @@ export const MultiStepPlan25DSchema = z.object({
 export type MultiStepPlan25DProps = z.infer<typeof MultiStepPlan25DSchema>;
 
 export const defaultMultiStepPlan25DProps: MultiStepPlan25DProps = {
+  moodPreset: 'industrial-tech',
   layout: 'diagonal',
   cameraStyle: 'vertical-glide',
   lightOrigin: 'top-right',
@@ -266,6 +267,7 @@ export const MultiStepPlan25D: React.FC<MultiStepPlan25DProps> = (rawProps) => {
   return (
     <Stage25D
       camera={cameraState}
+      moodPreset={props.moodPreset}
       telemetryLabel={props.telemetryLabel}
       beamIntensity={props.beamIntensity}
       lightOrigin={props.lightOrigin}
