@@ -1,10 +1,73 @@
 import { staticFile, useVideoConfig } from 'remotion';
+import { z } from 'zod';
 
 /**
- * AutoEdit V3/V4 — Editorial Cinematic Visual DNA
+ * AutoEdit V3/V4 — Editorial Cinematic Visual DNA + Parametric Stage Engine
  * Dark Apple Keynote / modern documentary aesthetic.
- * Zero PowerPoint cards, zero neon borders, zero linear motion.
+ * Zero PowerPoint cards, zero 2-line paragraphs, zero neon borders, zero static cameras.
  */
+
+export const StageLayoutSchema = z.enum([
+  'left',
+  'right',
+  'center',
+  'diagonal',
+  'split',
+]);
+export type StageLayout = z.infer<typeof StageLayoutSchema>;
+
+export const CameraStyleSchema = z.enum([
+  'push-in',
+  'whip-pan',
+  'orbit-drift',
+  'vertical-glide',
+]);
+export type CameraStyle = z.infer<typeof CameraStyleSchema>;
+
+export const LightOriginSchema = z.enum([
+  'top-center',
+  'top-left',
+  'top-right',
+  'rim-back',
+]);
+export type LightOrigin = z.infer<typeof LightOriginSchema>;
+
+export const PacingSchema = z.enum(['snappy', 'editorial', 'dramatic']);
+export type Pacing = z.infer<typeof PacingSchema>;
+
+export const AccentColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Use a 6-digit hex color like #FF2E2E')
+  .default('#FF2E2E');
+
+/**
+ * Reusable parametric stage fields spread into every 2.5D scene Zod schema
+ * so AutoEdit V3 can dynamically vary layout, camera, lighting, accent, and pacing.
+ */
+export const parametricStageFields = {
+  layout: StageLayoutSchema.default('left'),
+  cameraStyle: CameraStyleSchema.default('whip-pan'),
+  lightOrigin: LightOriginSchema.default('top-center'),
+  accentColor: AccentColorSchema.default('#FF2E2E'),
+  pacing: PacingSchema.default('editorial'),
+} as const;
+
+export const ParametricStageSchema = z.object(parametricStageFields);
+export type ParametricStageProps = z.infer<typeof ParametricStageSchema>;
+
+export interface SpringPreset {
+  damping: number;
+  stiffness: number;
+  mass: number;
+}
+
+export interface SpringSuite {
+  cameraGlide: SpringPreset;
+  whipPan: SpringPreset;
+  textReveal: SpringPreset;
+  lineDraw: SpringPreset;
+  microLock: SpringPreset;
+}
 
 export const EDITORIAL_V3 = {
   colors: {
@@ -41,13 +104,93 @@ export const EDITORIAL_V3 = {
     lineDraw: { damping: 26, stiffness: 92, mass: 1.0 },
     /** Micro-node & indicator lock-in */
     microLock: { damping: 18, stiffness: 165, mass: 0.65 },
-  },
+  } satisfies SpringSuite,
   baseResolution: {
     width: 1920,
     height: 1080,
     fps: 30,
   },
 } as const;
+
+/**
+ * Returns dynamically tuned spring physics for the selected editorial pacing.
+ */
+export function getSpringsForPacing(pacing: Pacing = 'editorial'): SpringSuite {
+  if (pacing === 'snappy') {
+    return {
+      cameraGlide: { damping: 22, stiffness: 86, mass: 0.95 },
+      whipPan: { damping: 18, stiffness: 128, mass: 0.82 },
+      textReveal: { damping: 20, stiffness: 168, mass: 0.72 },
+      lineDraw: { damping: 24, stiffness: 142, mass: 0.78 },
+      microLock: { damping: 16, stiffness: 220, mass: 0.55 },
+    };
+  }
+  if (pacing === 'dramatic') {
+    return {
+      cameraGlide: { damping: 26, stiffness: 32, mass: 1.75 },
+      whipPan: { damping: 22, stiffness: 52, mass: 1.45 },
+      textReveal: { damping: 24, stiffness: 76, mass: 1.25 },
+      lineDraw: { damping: 28, stiffness: 62, mass: 1.3 },
+      microLock: { damping: 20, stiffness: 115, mass: 0.9 },
+    };
+  }
+  return EDITORIAL_V3.springs;
+}
+
+/**
+ * Converts a 6-digit hex color to an rgba() string safely for glows, halation, and beams.
+ */
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = (hex || EDITORIAL_V3.colors.accentRed).replace('#', '').trim();
+  const valid = /^[0-9A-Fa-f]{6}$/.test(clean) ? clean : 'FF2E2E';
+  const r = parseInt(valid.slice(0, 2), 16);
+  const g = parseInt(valid.slice(2, 4), 16);
+  const b = parseInt(valid.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1).toFixed(4)})`;
+}
+
+/**
+ * Computes subtle continuous organic camera motion tailored to the chosen `cameraStyle`,
+ * guaranteeing the frame is never static.
+ */
+export function getCameraStyleDrift(
+  cameraStyle: CameraStyle,
+  tSec: number,
+  durationSec: number
+): { dx: number; dy: number; dZoom: number; dRot: number } {
+  const norm = durationSec > 0 ? clamp(tSec / durationSec, 0, 1) : 0;
+  switch (cameraStyle) {
+    case 'push-in':
+      return {
+        dx: Math.sin(tSec * 0.42) * 3.5,
+        dy: Math.cos(tSec * 0.36) * 2.5,
+        dZoom: norm * 0.095,
+        dRot: Math.sin(tSec * 0.25) * 0.18,
+      };
+    case 'orbit-drift':
+      return {
+        dx: Math.sin(tSec * 0.58) * 18,
+        dy: Math.cos(tSec * 0.48) * 11,
+        dZoom: Math.sin(norm * Math.PI) * 0.045,
+        dRot: Math.sin(tSec * 0.44) * 0.75,
+      };
+    case 'vertical-glide':
+      return {
+        dx: Math.sin(tSec * 0.45) * 4,
+        dy: lerp(18, -18, norm),
+        dZoom: norm * 0.05,
+        dRot: Math.cos(tSec * 0.35) * 0.25,
+      };
+    case 'whip-pan':
+    default:
+      return {
+        dx: Math.sin(tSec * 0.65) * 4.5 + Math.cos(tSec * 1.15) * 2.0,
+        dy: Math.cos(tSec * 0.52) * 3.5 + Math.sin(tSec * 0.92) * 1.5,
+        dZoom: Math.sin(tSec * 0.42) * 0.008,
+        dRot: Math.sin(tSec * 0.38) * 0.24,
+      };
+  }
+}
 
 export type SfxCueKind =
   | 'whoosh_soft'
@@ -56,7 +199,11 @@ export type SfxCueKind =
   | 'callout_tick'
   | 'impact_sub'
   | 'particle_rise'
-  | 'shutter_click';
+  | 'shutter_click'
+  | 'spotlight_shift'
+  | 'stat_roll'
+  | 'light_sweep'
+  | 'step_lock';
 
 export interface SfxCue {
   id: string;
@@ -114,7 +261,7 @@ export interface HeadlineSegment {
 
 /**
  * Parses editorial headlines where words wrapped in *asterisks* render
- * in Italic Serif Infrared Red (#FF2E2E). Also supports an optional
+ * in Italic Serif Accent color (default #FF2E2E). Also supports an optional
  * fallback `accentWord` match when no asterisks are provided.
  */
 export function parseMixedHeadline(
@@ -162,8 +309,8 @@ export function createSeededRandom(seed: number): () => number {
 }
 
 /**
- * Resolves demo or local asset URLs safely under Vite `base: './'`,
- * GitHub Pages subpaths, Cloudflare Pages, and Remotion Studio.
+ * Resolves demo or local asset URLs safely under Remotion staticFile(),
+ * Vite `base: './'`, GitHub Pages subpaths, and Cloudflare Pages.
  */
 export function resolveAssetUrl(url: string): string {
   if (!url) return url;

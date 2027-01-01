@@ -21,6 +21,22 @@ const PREVIEW_SCENES = [
     compositionId: 'CauseEffectFlow25D',
     outputName: '02_CauseEffectFlow25D_demo.mp4',
   },
+  {
+    compositionId: 'GearLoadout25D',
+    outputName: '03_GearLoadout25D_demo.mp4',
+  },
+  {
+    compositionId: 'BigStatImpact25D',
+    outputName: '04_BigStatImpact25D_demo.mp4',
+  },
+  {
+    compositionId: 'TimePassage25D',
+    outputName: '05_TimePassage25D_demo.mp4',
+  },
+  {
+    compositionId: 'MultiStepPlan25D',
+    outputName: '06_MultiStepPlan25D_demo.mp4',
+  },
 ];
 
 function detectBrowserExecutable() {
