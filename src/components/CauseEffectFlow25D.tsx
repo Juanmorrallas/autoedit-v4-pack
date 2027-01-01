@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   AbsoluteFill,
+  Easing,
   Img,
   interpolate,
   spring,
@@ -12,7 +13,6 @@ import {
   EDITORIAL_V3,
   SfxCue,
   clamp,
-  createSeededRandom,
   createSfxCue,
   getSpringsForPacing,
   hexToRgba,
@@ -33,30 +33,28 @@ export const CAUSE_EFFECT_FLOW_DURATION = 240; // 8.0s @ 30fps
 
 export const CauseEffectFlow25DSchema = z.object({
   ...parametricStageFields,
-  /** Invert flow direction (Right -> Left instead of Left -> Right) */
+  /** Invert whip-pan direction and object placement (Right -> Left instead of Left -> Right) */
   mirror: z.boolean().default(false),
-  /** Transparent PNG URL for the Cause / Problem object */
+  /** Transparent PNG URL for Beat 1 (El Problema / Cause) */
   sourceAssetUrl: z.string().min(1),
-  /** Transparent PNG URL for the Effect / Resolution object */
+  /** Transparent PNG URL for Beat 3 (La Solución / Effect) */
   targetAssetUrl: z.string().min(1),
-  /** Narrative pivot connector (e.g. "POR LO TANTO", "PERO", "ASÍ QUE") */
+  /** Narrative break word flashed during the 0.4s whip-pan ("POR LO TANTO", "PERO") */
   connectorWord: z.string().default('POR LO TANTO'),
-  /** Act 1 micro-label */
-  causeTag: z.string().default('01 // FALLA REAL'),
-  /** Act 1 short impact headline (*word* renders in Italic Serif accent) */
+  /** Beat 1 micro-label */
+  causeTag: z.string().default('01 // EL PROBLEMA'),
+  /** Beat 1 short punchy headline (*word* renders in Italic Serif accent) */
   causeHeadline: z.string().default('RODAMIENTO *CON HOLGURA*'),
-  /** Optional single micro technical datum (Apple Keynote rule: NO 2-line paragraphs) */
+  /** Beat 1 Infrared Red alert failure datum (e.g. "0.40MM HOLGURA") */
   causeMetric: z.string().max(40).optional(),
-  /** Act 2 micro-label */
-  effectTag: z.string().default('02 // CALIBRACIÓN'),
-  /** Act 2 short impact headline highlighting the turn in Italic Serif accent */
+  /** Beat 3 micro-label */
+  effectTag: z.string().default('02 // LA SOLUCIÓN'),
+  /** Beat 3 short punchy headline */
   effectHeadline: z.string().default('AJUSTE A *CENTÉSIMA*'),
-  /** Optional single micro technical datum */
+  /** Beat 3 clean precision datum */
   effectMetric: z.string().max(40).optional(),
-  /** Subtle corner telemetry string */
   telemetryLabel: z.string().default('SEQ 02 // CAUSE → EFFECT'),
-  /** Volumetric overhead light intensity */
-  beamIntensity: z.number().min(0.2).max(1.5).default(1.08),
+  beamIntensity: z.number().min(0.2).max(1.5).default(1.12),
 });
 
 export type CauseEffectFlow25DProps = z.infer<typeof CauseEffectFlow25DSchema>;
@@ -64,133 +62,46 @@ export type CauseEffectFlow25DProps = z.infer<typeof CauseEffectFlow25DSchema>;
 export const defaultCauseEffectFlow25DProps: CauseEffectFlow25DProps = {
   layout: 'diagonal',
   cameraStyle: 'whip-pan',
-  lightOrigin: 'top-left',
+  lightOrigin: 'top-center',
   accentColor: '#FF2E2E',
   pacing: 'snappy',
   mirror: false,
   sourceAssetUrl: './demo/mechanical-bearing.png',
   targetAssetUrl: './demo/precision-tool.png',
   connectorWord: 'POR LO TANTO',
-  causeTag: '01 // FALLA REAL',
+  causeTag: '01 // EL PROBLEMA',
   causeHeadline: 'RODAMIENTO *CON HOLGURA*',
-  causeMetric: 'JUEGO · 0.40MM',
-  effectTag: '02 // CALIBRACIÓN',
+  causeMetric: '0.40MM HOLGURA',
+  effectTag: '02 // LA SOLUCIÓN',
   effectHeadline: 'AJUSTE A *CENTÉSIMA*',
   effectMetric: 'TOLERANCIA · ±0.01MM',
   telemetryLabel: 'SEQ 02 // PERO / POR LO TANTO',
-  beamIntensity: 1.08,
+  beamIntensity: 1.12,
 };
 
-const FLOW_BEATS = {
-  causeEnter: 6,
-  turnStart: 86,
-  particleLaunch: 90,
-  cameraWhip: 94,
-  rackFocusStart: 96,
-  impactHit: 126,
-  effectTextIn: 132,
+// 3-Hit High-Impact Cinematographic Timing (30fps, 240 frames = 8.0s)
+const HIT_BEATS = {
+  /** Hit 1: Problem slams in tight with micro-shake & crimson alert */
+  problemSlam: 4,
+  alertPulse: 24,
+  /** Hit 2: Fast ~0.4s whip-pan + lateral light-slash cut (12 frames!) */
+  whipStart: 86,
+  whipMid: 92,
+  whipEnd: 98,
+  /** Hit 3: Solution drops in with heavy physical inertia & clean cenital light */
+  solutionDrop: 98,
+  solutionImpact: 110,
+  solutionTextIn: 114,
 } as const;
 
 export function getCauseEffectFlowSfxCues(fps = 30): SfxCue[] {
   return [
-    createSfxCue('ce-intro-focus', 4, fps, 'rack_focus', 0.62, 'Enfoque inicial en causa'),
-    createSfxCue('ce-connector-tick', FLOW_BEATS.turnStart, fps, 'callout_tick', 0.68, 'Conector narrativo'),
-    createSfxCue('ce-particle-rise', FLOW_BEATS.particleLaunch, fps, 'particle_rise', 0.78, 'Estela luminosa causa → efecto'),
-    createSfxCue('ce-camera-whip', FLOW_BEATS.cameraWhip, fps, 'whoosh_whip', 0.92, 'Desplazamiento con rack focus'),
-    createSfxCue('ce-target-impact', FLOW_BEATS.impactHit, fps, 'impact_sub', 0.95, 'Impacto en objeto efecto'),
+    createSfxCue('ce-prob-slam', HIT_BEATS.problemSlam, fps, 'impact_sub', 0.85, 'Golpe cerrado de El Problema + micro-temblor'),
+    createSfxCue('ce-alert-ping', HIT_BEATS.alertPulse, fps, 'callout_tick', 0.78, 'Destello de alerta Rojo Infrarrojo'),
+    createSfxCue('ce-whip-cut', HIT_BEATS.whipStart, fps, 'whoosh_whip', 0.98, 'Whip-pan rápido 0.4s + flash lateral'),
+    createSfxCue('ce-sol-drop', HIT_BEATS.solutionImpact, fps, 'impact_sub', 0.95, 'Caída pesada de La Solución + luz cenital'),
+    createSfxCue('ce-sol-lock', HIT_BEATS.solutionTextIn, fps, 'shutter_click', 0.74, 'Remate editorial solución'),
   ];
-}
-
-interface FlowParticle {
-  id: number;
-  offsetT: number;
-  lateralAmp: number;
-  lateralFreq: number;
-  phase: number;
-  size: number;
-  isAccent: boolean;
-  speed: number;
-}
-
-function getWorldAnchors(props: CauseEffectFlow25DProps) {
-  const reversed = props.mirror || props.layout === 'right';
-  const diagonal = props.layout === 'diagonal';
-
-  if (reversed) {
-    return {
-      reversed: true,
-      source: { x: 1340, y: diagonal ? 610 : 550, w: 610, h: 610, depth: 0 },
-      target: { x: 60, y: diagonal ? 470 : 535, w: 690, h: 560, depth: 1 },
-      camXStart: 0,
-      camXEnd: -560,
-      camYStart: diagonal ? 45 : 10,
-      camYEnd: diagonal ? -45 : -8,
-    };
-  }
-
-  return {
-    reversed: false,
-    source: { x: 580, y: diagonal ? 610 : 550, w: 610, h: 610, depth: 0 },
-    target: { x: 1860, y: diagonal ? 470 : 535, w: 690, h: 560, depth: 1 },
-    camXStart: 0,
-    camXEnd: 560,
-    camYStart: diagonal ? 45 : 10,
-    camYEnd: diagonal ? -45 : -8,
-  };
-}
-
-function evalFlowCamera(
-  f: number,
-  fps: number,
-  props: CauseEffectFlow25DProps
-): { x: number; y: number; zoom: number; rotateZ: number; focusDepth: number } {
-  const springs = getSpringsForPacing(props.pacing);
-  const anchors = getWorldAnchors(props);
-  const travelSpring =
-    props.cameraStyle === 'push-in' ? springs.cameraGlide : springs.whipPan;
-
-  const whipP = spring({
-    frame: Math.max(0, f - FLOW_BEATS.cameraWhip),
-    fps,
-    config: travelSpring,
-  });
-
-  const act1Push = interpolate(f, [0, FLOW_BEATS.cameraWhip], [1.0, 1.11], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const midTravelDip = Math.sin(clamp(whipP, 0, 1) * Math.PI) * -0.14;
-  const act2Push = interpolate(
-    f,
-    [FLOW_BEATS.impactHit, CAUSE_EFFECT_FLOW_DURATION],
-    [0, 0.09],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const dirSign = anchors.reversed ? -1 : 1;
-  const x = lerp(anchors.camXStart, anchors.camXEnd, whipP);
-  const y = lerp(anchors.camYStart, anchors.camYEnd, whipP);
-  const zoom = lerp(act1Push, 1.08 + act2Push, whipP) + midTravelDip;
-  const rotateZ =
-    lerp(-0.85 * dirSign, 0.75 * dirSign, whipP) +
-    Math.sin(clamp(whipP, 0, 1) * Math.PI) * -1.1 * dirSign;
-
-  const introPull = interpolate(f, [0, 22], [-0.85, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const rackP = spring({
-    frame: Math.max(0, f - FLOW_BEATS.rackFocusStart),
-    fps,
-    config: springs.cameraGlide,
-  });
-
-  return { x, y, zoom, rotateZ, focusDepth: introPull + rackP };
-}
-
-function cubicBezier(t: number, p0: number, p1: number, p2: number, p3: number): number {
-  const u = 1 - t;
-  return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
 }
 
 export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) => {
@@ -203,250 +114,354 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
   const { fps } = useVideoConfig();
   const { px } = useEditorialScale();
   const springs = getSpringsForPacing(props.pacing);
-  const anchors = getWorldAnchors(props);
-
-  const camNow = evalFlowCamera(frame, fps, props);
-  const camPrev = evalFlowCamera(Math.max(0, frame - 1), fps, props);
-
-  const cameraState: CameraState25D = {
-    x: camNow.x,
-    y: camNow.y,
-    zoom: camNow.zoom,
-    rotateZ: camNow.rotateZ,
-    velocityX: camNow.x - camPrev.x,
-    velocityY: camNow.y - camPrev.y,
-    focusDepth: camNow.focusDepth,
-  };
 
   const t = frame / fps;
+  const reversed = props.mirror || props.layout === 'right';
+  const dir = reversed ? -1 : 1;
 
-  const streamParticles = useMemo<FlowParticle[]>(() => {
-    const rand = createSeededRandom(9081);
-    return Array.from({ length: 44 }, (_, i) => ({
-      id: i,
-      offsetT: rand() * 0.42,
-      lateralAmp: (rand() - 0.5) * 95,
-      lateralFreq: 1.5 + rand() * 2.5,
-      phase: rand() * Math.PI * 2,
-      size: 2.5 + rand() * 5.2,
-      isAccent: rand() < 0.58,
-      speed: 0.85 + rand() * 0.35,
-    }));
-  }, []);
+  // --- HIT 1: PROBLEM TIGHT CLOSE-UP + DAMPED BRAKE MICRO-SHAKE (frames 0..86) ---
+  const problemEnter = spring({
+    frame: Math.max(0, frame - HIT_BEATS.problemSlam),
+    fps,
+    config: { damping: 16, stiffness: 165, mass: 1.15 },
+  });
 
-  const sourceEnter = spring({ frame, fps, config: springs.cameraGlide });
-  const sourceFloatY = Math.sin(t * 1.5) * 9;
-  const targetFloatY = Math.cos(t * 1.35 + 1.1) * 10;
+  // Visceral damped mechanical tremor / hard-brake micro-shake right on entry + subtle alert shudder
+  const shakeEnv1 =
+    frame >= HIT_BEATS.problemSlam && frame < HIT_BEATS.problemSlam + 18
+      ? Math.exp(-(frame - HIT_BEATS.problemSlam) * 0.24)
+      : 0;
+  const shakeEnv2 =
+    frame >= HIT_BEATS.alertPulse && frame < HIT_BEATS.alertPulse + 10
+      ? Math.exp(-(frame - HIT_BEATS.alertPulse) * 0.35) * 0.45
+      : 0;
+  const totalShake = shakeEnv1 + shakeEnv2;
+  const microShakeX = Math.sin(frame * 3.1) * totalShake * 11;
+  const microShakeY = Math.cos(frame * 2.7) * totalShake * 7;
 
-  const sourceBlur = clamp(Math.abs(camNow.focusDepth - anchors.source.depth) * 15, 0, 18);
-  const targetBlur = clamp(Math.abs(camNow.focusDepth - anchors.target.depth) * 15, 0, 18);
-
-  const sourceOpacity =
-    sourceEnter *
-    interpolate(camNow.focusDepth, [0, 0.75, 1], [1, 0.62, 0.34], {
+  // Crimson alert pulse intensity (flashes hard at alertPulse, then breathes menacingly during Act 1)
+  const alertFlash =
+    interpolate(
+      frame,
+      [HIT_BEATS.alertPulse - 2, HIT_BEATS.alertPulse + 2, HIT_BEATS.alertPulse + 14],
+      [0, 1, 0.25],
+      { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+    ) *
+    interpolate(frame, [HIT_BEATS.whipStart - 4, HIT_BEATS.whipStart + 2], [1, 0], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     });
-  const targetOpacity = interpolate(camNow.focusDepth, [0, 0.35, 0.92], [0.28, 0.68, 1], {
+
+  // --- HIT 2: ULTRA-FAST ~0.4s WHIP-PAN + LATERAL LIGHT SLASH (frames 86..98) ---
+  const whipProg = interpolate(frame, [HIT_BEATS.whipStart, HIT_BEATS.whipEnd], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
+    easing: Easing.inOut(Easing.cubic),
   });
+  const whipProgPrev = interpolate(
+    Math.max(0, frame - 1),
+    [HIT_BEATS.whipStart, HIT_BEATS.whipEnd],
+    [0, 1],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) }
+  );
+  // Massive instantaneous whip velocity drives REAL directional horizontal motion blur in Stage25D
+  const whipVel = (whipProg - whipProgPrev) * 1800;
 
-  const impactSpring = spring({
-    frame: Math.max(0, frame - FLOW_BEATS.impactHit),
+  // Lateral light-slash streak slicing across the frame during the 0.4s whip-cut
+  const lightSlashProg = interpolate(
+    frame,
+    [HIT_BEATS.whipStart - 1, HIT_BEATS.whipEnd + 4],
+    [0, 1],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.quad) }
+  );
+  const lightSlashOpacity =
+    Math.sin(clamp(lightSlashProg, 0, 1) * Math.PI) *
+    (frame >= HIT_BEATS.whipStart - 1 && frame <= HIT_BEATS.whipEnd + 4 ? 1 : 0);
+
+  // Brief kinetic connector flash ("POR LO TANTO") slicing right across the 0.4s whip break
+  const pivotVis =
+    interpolate(frame, [HIT_BEATS.whipStart - 6, HIT_BEATS.whipStart + 1], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }) *
+    interpolate(frame, [HIT_BEATS.whipEnd + 2, HIT_BEATS.solutionTextIn + 4], [1, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+
+  // --- HIT 3: HEAVY INERTIA DROP-IN OF SOLUTION + CLEAN CENITAL SPOTLIGHT (frames 98..240) ---
+  // Heavy physical drop from top with firm damped spring (minimal controlled bounce)
+  const dropSpring = spring({
+    frame: Math.max(0, frame - HIT_BEATS.solutionDrop),
     fps,
-    config: springs.microLock,
+    config: { damping: 15, stiffness: 138, mass: 1.48 },
   });
+  const solutionDropY = (1 - dropSpring) * -460;
+  const solutionDropRot = (1 - dropSpring) * -9 * dir;
+
+  // Floor-impact camera recoil when the heavy solution tool lands around frame 110
+  const landElapsed = frame - HIT_BEATS.solutionImpact;
+  const landRecoilY =
+    landElapsed >= 0 && landElapsed < 14
+      ? Math.sin(landElapsed * 1.15) * Math.exp(-landElapsed * 0.3) * 14
+      : 0;
   const impactRingProg = interpolate(
     frame,
-    [FLOW_BEATS.impactHit, FLOW_BEATS.impactHit + 34],
+    [HIT_BEATS.solutionImpact, HIT_BEATS.solutionImpact + 32],
     [0, 1],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  const causeTextOut = interpolate(
+  // Clean cenital spotlight blooms cleanly right when the solution lands
+  const cleanLightBloom = spring({
+    frame: Math.max(0, frame - HIT_BEATS.solutionDrop),
+    fps,
+    config: springs.cameraGlide,
+  });
+
+  // --- WORLD CAMERA RIG (3-Hit Pacing: Tight Problem -> 0.4s Whip -> Clean Solution) ---
+  const act1Zoom = interpolate(frame, [0, HIT_BEATS.whipStart], [1.18, 1.29], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const act3Zoom = interpolate(
     frame,
-    [FLOW_BEATS.turnStart - 6, FLOW_BEATS.turnStart + 10],
+    [HIT_BEATS.solutionDrop, CAUSE_EFFECT_FLOW_DURATION],
+    [1.02, 1.13],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  // World positions separated cleanly across X so the 0.4s whip-pan blasts across real space
+  // and both Problem (x≈560) and Solution (x≈1380) clear the opposing typography cleanly
+  const probWorldX = reversed ? 1280 : 640;
+  const camXStart = 0;
+  const camXEnd = reversed ? -2240 : 2240;
+  const solWorldX = reversed ? -1503 : 3423;
+
+  const camX = lerp(camXStart, camXEnd, whipProg) + microShakeX;
+  const camY =
+    (props.layout === 'diagonal' ? lerp(20, -24, whipProg) : 0) +
+    microShakeY +
+    landRecoilY;
+  const camZoom =
+    lerp(act1Zoom, act3Zoom, whipProg) -
+    Math.sin(clamp(whipProg, 0, 1) * Math.PI) * 0.12;
+  const camRot =
+    lerp(-1.1 * dir, 0.5 * dir, whipProg) +
+    Math.sin(clamp(whipProg, 0, 1) * Math.PI) * -3.2 * dir;
+
+  const cameraState: CameraState25D = {
+    x: camX,
+    y: camY,
+    zoom: camZoom,
+    rotateZ: camRot,
+    velocityX: whipVel, // Drives real horizontal directional motion blur in Stage25D!
+    velocityY: 0,
+    focusDepth: whipProg,
+  };
+
+  // Visibility masks for Act 1 vs Act 3 HUD copy
+  const act1HudOut = interpolate(
+    frame,
+    [HIT_BEATS.whipStart - 6, HIT_BEATS.whipStart + 1],
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
-
-  const connectorIn = spring({
-    frame: Math.max(0, frame - FLOW_BEATS.turnStart),
-    fps,
-    config: springs.textReveal,
-  });
-  const connectorOut = interpolate(
-    frame,
-    [FLOW_BEATS.effectTextIn - 4, FLOW_BEATS.effectTextIn + 12],
-    [1, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-  const connectorVis = connectorIn * connectorOut;
-
-  const dir = anchors.reversed ? -1 : 1;
-  const streamP0 = { x: anchors.source.x + 170 * dir, y: anchors.source.y + sourceFloatY - 10 };
-  const streamP1 = { x: lerp(anchors.source.x, anchors.target.x, 0.36), y: 310 };
-  const streamP2 = { x: lerp(anchors.source.x, anchors.target.x, 0.66), y: 740 };
-  const streamP3 = { x: anchors.target.x - 190 * dir, y: anchors.target.y + targetFloatY - 10 };
-
-  const streamProgress = interpolate(
-    frame,
-    [FLOW_BEATS.particleLaunch, FLOW_BEATS.impactHit + 18],
-    [0, 1.35],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const arcDraw = spring({
-    frame: Math.max(0, frame - FLOW_BEATS.particleLaunch),
-    fps,
-    config: springs.lineDraw,
-  });
-  const arcFadeOut = interpolate(
-    frame,
-    [FLOW_BEATS.impactHit + 22, FLOW_BEATS.impactHit + 65],
-    [1, 0.22],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const causeMetricP = spring({
-    frame: Math.max(0, frame - (FLOW_BEATS.causeEnter + 10)),
-    fps,
-    config: springs.textReveal,
-  });
-  const effectMetricP = spring({
-    frame: Math.max(0, frame - (FLOW_BEATS.effectTextIn + 10)),
+  const act3TextIn = spring({
+    frame: Math.max(0, frame - HIT_BEATS.solutionTextIn),
     fps,
     config: springs.textReveal,
   });
 
-  // Parametric text alignment opposite the active object
-  const act1TextBox: React.CSSProperties = anchors.reversed
-    ? { left: px(118), top: px(365), width: px(780), textAlign: 'left' }
-    : { left: px(1010), top: px(365), width: px(780), textAlign: 'left' };
+  const act1TextBox: React.CSSProperties = reversed
+    ? { left: px(116), top: px(330), width: px(760), textAlign: 'left' }
+    : { left: px(1040), top: px(330), width: px(760), textAlign: 'left' };
 
-  const act2TextBox: React.CSSProperties = anchors.reversed
-    ? { left: px(1010), top: px(350), width: px(800), textAlign: 'left' }
-    : { left: px(118), top: px(350), width: px(800), textAlign: 'left' };
+  const act3TextBox: React.CSSProperties = reversed
+    ? { left: px(1020), top: px(340), width: px(780), textAlign: 'left' }
+    : { left: px(118), top: px(340), width: px(780), textAlign: 'left' };
 
   return (
     <Stage25D
       camera={cameraState}
       telemetryLabel={props.telemetryLabel}
-      beamIntensity={props.beamIntensity}
-      lightOrigin={props.lightOrigin}
+      beamIntensity={lerp(props.beamIntensity * 0.65, props.beamIntensity * 1.25, cleanLightBloom)}
+      lightOrigin={frame < HIT_BEATS.whipMid ? 'rim-back' : 'top-center'}
       accentColor={props.accentColor}
       cameraStyle={props.cameraStyle}
-      redAtmosphere={lerp(0.28, 0.58, clamp(camNow.focusDepth, 0, 1))}
+      redAtmosphere={lerp(0.75 + alertFlash * 0.55, 0.14, cleanLightBloom)}
       particleSeed={7742}
       filterPrefix="ce25d"
       hudOverlay={
         <AbsoluteFill>
-          {/* ACT 1: Cause Editorial Headline + Single Micro Datum (ZERO paragraph, ZERO box) */}
-          {causeTextOut > 0.01 && (
+          {/* HIT 1: PROBLEM HUD — Intense Close-Up + Infrared Red Alert Flash on Failure Datum */}
+          {act1HudOut > 0.01 && (
             <div
               style={{
                 position: 'absolute',
                 ...act1TextBox,
-                opacity: causeTextOut,
-                transform: `translate3d(${px((1 - causeTextOut) * -45 * dir)}px, 0, 0)`,
+                opacity: act1HudOut,
+                transform: `translate3d(${px(microShakeX * 0.35 + (1 - act1HudOut) * -120 * dir)}px, ${px(microShakeY * 0.35)}px, 0)`,
               }}
             >
               <EditorialMicroLabel
                 text={props.causeTag}
-                enterFrame={FLOW_BEATS.causeEnter}
+                enterFrame={HIT_BEATS.problemSlam + 2}
                 accentColor={props.accentColor}
                 pacing={props.pacing}
-                style={{ marginBottom: px(20) }}
+                style={{ marginBottom: px(18) }}
               />
               <EditorialHeadline
                 text={props.causeHeadline}
-                enterFrame={FLOW_BEATS.causeEnter + 4}
+                enterFrame={HIT_BEATS.problemSlam + 4}
                 size={84}
                 accentColor={props.accentColor}
                 pacing={props.pacing}
-                maxWidth={780}
+                maxWidth={760}
               />
+
+              {/* Infrared Red Alert Failure Datum with Dynamic Warning Pulse & Reticle Hairlines */}
               {props.causeMetric && (
-                <>
+                <div
+                  style={{
+                    marginTop: px(28),
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: px(16),
+                    position: 'relative',
+                  }}
+                >
+                  {/* Pulsing crimson alert bar */}
                   <div
                     style={{
-                      marginTop: px(26),
-                      marginBottom: px(18),
-                      width: px(130 * causeMetricP),
-                      height: Math.max(1, px(1)),
-                      backgroundColor: EDITORIAL_V3.colors.hairline,
+                      width: px(3),
+                      height: px(34),
+                      backgroundColor: props.accentColor,
+                      boxShadow: `0 0 ${px(16 + alertFlash * 28)}px ${hexToRgba(props.accentColor, 0.95)}`,
                     }}
                   />
-                  <EditorialMicroDatum
-                    text={props.causeMetric}
-                    enterFrame={FLOW_BEATS.causeEnter + 10}
-                    accentColor={props.accentColor}
-                    pacing={props.pacing}
+                  {/* Flashing Infrared Red Alert Bloom behind datum (pure optical glow, NO box) */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: `${px(-18)}px ${px(-28)}px`,
+                      background: `radial-gradient(ellipse at 40% 50%, ${hexToRgba(props.accentColor, 0.24 + alertFlash * 0.42)} 0%, transparent 72%)`,
+                      filter: `blur(${px(14)}px)`,
+                      pointerEvents: 'none',
+                    }}
                   />
-                </>
+                  <span
+                    style={{
+                      position: 'relative',
+                      fontFamily: EDITORIAL_V3.fonts.mono,
+                      fontWeight: 500,
+                      fontSize: px(25),
+                      letterSpacing: '0.18em',
+                      textTransform: 'uppercase',
+                      color: alertFlash > 0.45 ? '#FFFFFF' : props.accentColor,
+                      textShadow: `0 0 ${px(22 + alertFlash * 26)}px ${hexToRgba(props.accentColor, 0.9)}, 0 ${px(4)}px ${px(18)}px rgba(0,0,0,0.95)`,
+                    }}
+                  >
+                    {props.causeMetric}
+                  </span>
+                </div>
               )}
             </div>
           )}
 
-          {/* PIVOT BEAT: "PERO" / "POR LO TANTO" Floating cleanly in upper negative space */}
-          {connectorVis > 0.01 && (
+          {/* HIT 2: BLAZING 0.4s LATERAL LIGHT-SLASH FLASH & WHIP PIVOT ("POR LO TANTO") */}
+          {lightSlashOpacity > 0.01 && (
+            <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+              {/* Anamorphic lateral light-leak cutting across the frame */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: px(-120),
+                  bottom: px(-120),
+                  left: `${lerp(reversed ? 120 : -20, reversed ? -20 : 120, lightSlashProg)}%`,
+                  width: px(540),
+                  transform: `translateX(-50%) skewX(${-16 * dir}deg)`,
+                  background: `linear-gradient(90deg, transparent 0%, ${hexToRgba(props.accentColor, 0.35)} 28%, rgba(255, 250, 246, 0.85) 50%, rgba(215, 232, 255, 0.45) 70%, transparent 100%)`,
+                  opacity: lightSlashOpacity,
+                  filter: `blur(${px(18)}px)`,
+                  mixBlendMode: 'screen',
+                }}
+              />
+              {/* Horizontal optical flare streak slicing through center */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '50%',
+                  height: px(4),
+                  transform: 'translateY(-50%)',
+                  background: `linear-gradient(90deg, transparent 0%, ${props.accentColor} 35%, #FFFFFF 50%, ${props.accentColor} 65%, transparent 100%)`,
+                  opacity: lightSlashOpacity * 0.92,
+                  boxShadow: `0 0 ${px(28)}px ${hexToRgba(props.accentColor, 0.9)}`,
+                  mixBlendMode: 'screen',
+                }}
+              />
+            </AbsoluteFill>
+          )}
+
+          {/* High-Velocity Pivot Word Flashing Through the Whip Break */}
+          {pivotVis > 0.01 && (
             <div
               style={{
                 position: 'absolute',
                 left: 0,
                 right: 0,
-                top: px(148),
+                top: '50%',
+                transform: `translate3d(${px(lerp(180 * dir, -180 * dir, whipProg))}px, -50%, 0) skewX(${(-8 * dir * Math.sin(whipProg * Math.PI)).toFixed(2)}deg)`,
                 display: 'flex',
-                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: connectorVis,
-                transform: `translate3d(${px((0.5 - connectorIn) * 60 * dir)}px, 0, 0) scale(${(0.94 + connectorIn * 0.06).toFixed(4)})`,
+                gap: px(28),
+                opacity: pivotVis,
+                pointerEvents: 'none',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: px(26) }}>
-                <span
-                  style={{
-                    width: px(96 * connectorIn),
-                    height: Math.max(1, px(1)),
-                    background: `linear-gradient(90deg, transparent, ${props.accentColor})`,
-                  }}
-                />
-                <span
-                  style={{
-                    fontFamily: EDITORIAL_V3.fonts.serifItalic,
-                    fontStyle: 'italic',
-                    fontWeight: 400,
-                    fontSize: px(92),
-                    letterSpacing: '0.02em',
-                    color: props.accentColor,
-                    textShadow: `0 0 ${px(38)}px ${hexToRgba(props.accentColor, 0.45)}, 0 ${px(10)}px ${px(34)}px rgba(0,0,0,0.95)`,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {props.connectorWord}
-                </span>
-                <span
-                  style={{
-                    width: px(96 * connectorIn),
-                    height: Math.max(1, px(1)),
-                    background: `linear-gradient(90deg, ${props.accentColor}, transparent)`,
-                  }}
-                />
-              </div>
+              <span
+                style={{
+                  width: px(110),
+                  height: Math.max(1, px(1.5)),
+                  background: `linear-gradient(90deg, transparent, ${props.accentColor})`,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: EDITORIAL_V3.fonts.serifItalic,
+                  fontStyle: 'italic',
+                  fontWeight: 400,
+                  fontSize: px(112),
+                  letterSpacing: '0.02em',
+                  color: props.accentColor,
+                  textShadow: `0 0 ${px(44)}px ${hexToRgba(props.accentColor, 0.8)}, 0 ${px(10)}px ${px(32)}px rgba(0,0,0,0.98)`,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {props.connectorWord}
+              </span>
+              <span
+                style={{
+                  width: px(110),
+                  height: Math.max(1, px(1.5)),
+                  background: `linear-gradient(90deg, ${props.accentColor}, transparent)`,
+                }}
+              />
             </div>
           )}
 
-          {/* ACT 2: Effect / Resolution Editorial Headline + Single Micro Datum */}
-          {frame >= FLOW_BEATS.effectTextIn - 2 && (
-            <div style={{ position: 'absolute', ...act2TextBox }}>
+          {/* HIT 3: SOLUTION EDITORIAL PAYOFF — Clean, Authoritative, Crisp Cenital Lighting */}
+          {frame >= HIT_BEATS.solutionTextIn - 2 && (
+            <div style={{ position: 'absolute', ...act3TextBox }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: px(14),
-                  marginBottom: px(20),
+                  marginBottom: px(18),
                 }}
               >
                 <span
@@ -455,15 +470,15 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
                     fontStyle: 'italic',
                     fontSize: px(26),
                     color: props.accentColor,
-                    opacity: effectMetricP,
-                    textShadow: `0 0 ${px(18)}px ${hexToRgba(props.accentColor, 0.44)}`,
+                    opacity: act3TextIn,
+                    textShadow: `0 0 ${px(16)}px ${hexToRgba(props.accentColor, 0.45)}`,
                   }}
                 >
                   {props.connectorWord}
                 </span>
                 <EditorialMicroLabel
                   text={props.effectTag}
-                  enterFrame={FLOW_BEATS.effectTextIn}
+                  enterFrame={HIT_BEATS.solutionTextIn}
                   accentDot={false}
                   accentColor={props.accentColor}
                   pacing={props.pacing}
@@ -472,11 +487,11 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
 
               <EditorialHeadline
                 text={props.effectHeadline}
-                enterFrame={FLOW_BEATS.effectTextIn + 3}
-                size={86}
+                enterFrame={HIT_BEATS.solutionTextIn + 2}
+                size={88}
                 accentColor={props.accentColor}
                 pacing={props.pacing}
-                maxWidth={800}
+                maxWidth={790}
               />
 
               {props.effectMetric && (
@@ -485,15 +500,15 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
                     style={{
                       marginTop: px(26),
                       marginBottom: px(18),
-                      width: px(155 * effectMetricP),
-                      height: Math.max(1, px(1)),
-                      background: `linear-gradient(90deg, ${props.accentColor}, ${EDITORIAL_V3.colors.hairline})`,
+                      width: px(170 * act3TextIn),
+                      height: Math.max(1, px(1.2)),
+                      background: `linear-gradient(90deg, ${EDITORIAL_V3.colors.inkPrimary}, ${EDITORIAL_V3.colors.hairlineFaint})`,
                     }}
                   />
                   <EditorialMicroDatum
                     text={props.effectMetric}
-                    enterFrame={FLOW_BEATS.effectTextIn + 10}
-                    accentColor={props.accentColor}
+                    enterFrame={HIT_BEATS.solutionTextIn + 9}
+                    accentColor={EDITORIAL_V3.colors.inkPrimary}
                     pacing={props.pacing}
                   />
                 </>
@@ -505,201 +520,191 @@ export const CauseEffectFlow25D: React.FC<CauseEffectFlow25DProps> = (rawProps) 
     >
       {/* WORLD SPACE 2.5D LAYER */}
       <AbsoluteFill>
-        {frame >= FLOW_BEATS.particleLaunch - 2 && (
-          <svg
-            viewBox="-800 0 3400 1080"
-            style={{
-              position: 'absolute',
-              left: px(-800),
-              top: 0,
-              width: px(3400),
-              height: px(1080),
-              overflow: 'visible',
-              pointerEvents: 'none',
-            }}
-          >
-            <defs>
-              <linearGradient id="ce-arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(245, 247, 250, 0.16)" />
-                <stop offset="48%" stopColor={hexToRgba(props.accentColor, 0.85)} />
-                <stop offset="100%" stopColor="rgba(245, 247, 250, 0.65)" />
-              </linearGradient>
-              <filter id="ce-particle-glow" x="-60%" y="-60%" width="220%" height="220%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            <path
-              d={`M ${streamP0.x} ${streamP0.y} C ${streamP1.x} ${streamP1.y}, ${streamP2.x} ${streamP2.y}, ${streamP3.x} ${streamP3.y}`}
-              fill="none"
-              stroke="url(#ce-arc-grad)"
-              strokeWidth={1.35}
-              strokeDasharray={1600}
-              strokeDashoffset={1600 * (1 - clamp(arcDraw, 0, 1))}
-              opacity={arcFadeOut}
+        {/* === HIT 1 STAGE: TIGHT CLOSE-UP PROBLEM OBJECT WITH CRIMSON ALERT RIM === */}
+        {frame <= HIT_BEATS.whipEnd + 4 && (
+          <>
+            {/* Aggressive crimson problem rim halo behind worn object */}
+            <div
+              style={{
+                position: 'absolute',
+                left: px(probWorldX - 360),
+                top: px(540 - 330),
+                width: px(720),
+                height: px(660),
+                borderRadius: '50%',
+                background: `radial-gradient(ellipse at 50% 50%, ${hexToRgba(props.accentColor, 0.22 + alertFlash * 0.24)} 0%, transparent 70%)`,
+                opacity: problemEnter,
+                filter: `blur(${px(40)}px)`,
+                mixBlendMode: 'screen',
+              }}
             />
 
-            <g filter="url(#ce-particle-glow)">
-              {streamParticles.map((p) => {
-                const localT = (streamProgress - p.offsetT) * p.speed;
-                if (localT <= 0 || localT >= 1.04) return null;
+            {/* Subtle 1px Crimson Diagnostic Reticle Framing the Problem Object */}
+            <svg
+              viewBox="0 0 1920 1080"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                overflow: 'visible',
+                pointerEvents: 'none',
+                opacity: problemEnter * (0.45 + alertFlash * 0.55),
+              }}
+            >
+              <circle
+                cx={probWorldX}
+                cy={545}
+                r={268}
+                fill="none"
+                stroke={props.accentColor}
+                strokeWidth={1}
+                strokeDasharray="12 18"
+                transform={`rotate(${(frame * 0.7).toFixed(1)} ${probWorldX} 545)`}
+              />
+            </svg>
 
-                const clampedT = clamp(localT, 0, 1);
-                const tailT = clamp(localT - 0.055, 0, 1);
-
-                const envelope = Math.sin(clampedT * Math.PI);
-                const wobble =
-                  Math.sin(clampedT * Math.PI * p.lateralFreq + p.phase) *
-                  p.lateralAmp *
-                  envelope;
-                const tailWobble =
-                  Math.sin(tailT * Math.PI * p.lateralFreq + p.phase) *
-                  p.lateralAmp *
-                  Math.sin(tailT * Math.PI);
-
-                const cx = cubicBezier(clampedT, streamP0.x, streamP1.x, streamP2.x, streamP3.x);
-                const cy =
-                  cubicBezier(clampedT, streamP0.y, streamP1.y, streamP2.y, streamP3.y) + wobble;
-
-                const tx = cubicBezier(tailT, streamP0.x, streamP1.x, streamP2.x, streamP3.x);
-                const ty =
-                  cubicBezier(tailT, streamP0.y, streamP1.y, streamP2.y, streamP3.y) + tailWobble;
-
-                const color = p.isAccent ? props.accentColor : EDITORIAL_V3.colors.inkPrimary;
-
-                return (
-                  <g key={p.id} opacity={envelope * 0.92}>
-                    <line
-                      x1={tx}
-                      y1={ty}
-                      x2={cx}
-                      y2={cy}
-                      stroke={color}
-                      strokeWidth={p.size * 0.55}
-                      strokeLinecap="round"
-                      opacity={0.55}
-                    />
-                    <circle cx={cx} cy={cy} r={p.size * 0.65} fill={color} />
-                  </g>
-                );
-              })}
-            </g>
-
-            {impactRingProg > 0 && impactRingProg < 1 && (
-              <g opacity={(1 - impactRingProg) * 0.68}>
-                <circle
-                  cx={anchors.target.x}
-                  cy={anchors.target.y + targetFloatY}
-                  r={80 + impactRingProg * 360}
-                  fill="none"
-                  stroke={props.accentColor}
-                  strokeWidth={1.2}
-                />
-                <circle
-                  cx={anchors.target.x}
-                  cy={anchors.target.y + targetFloatY}
-                  r={45 + impactRingProg * 240}
-                  fill="none"
-                  stroke={EDITORIAL_V3.colors.hairline}
-                  strokeWidth={1}
-                />
-              </g>
-            )}
-          </svg>
+            {/* Tight Hero Problem PNG slamming firmly into frame */}
+            <div
+              style={{
+                position: 'absolute',
+                left: px(probWorldX - 325),
+                top: px(545 - 325 + Math.sin(t * 1.8) * 6),
+                width: px(650),
+                height: px(650),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: problemEnter,
+                transform: `scale(${(1.18 - problemEnter * 0.14).toFixed(4)}) rotate(${((1 - problemEnter) * -7 * dir).toFixed(2)}deg)`,
+                filter: `drop-shadow(0 ${px(28)}px ${px(48)}px rgba(0,0,0,0.85))`,
+              }}
+            >
+              <Img
+                src={resolveAssetUrl(props.sourceAssetUrl)}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
+            </div>
+          </>
         )}
 
-        {/* SOURCE OBJECT */}
-        <div
-          style={{
-            position: 'absolute',
-            left: px(anchors.source.x - anchors.source.w / 2),
-            top: px(anchors.source.y - anchors.source.h / 2 + sourceFloatY),
-            width: px(anchors.source.w),
-            height: px(anchors.source.h),
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: sourceOpacity,
-            transform: `scale(${(0.92 + sourceEnter * 0.08).toFixed(4)}) rotateY(${(Math.sin(t * 0.7) * 4).toFixed(2)}deg)`,
-            filter: `${sourceBlur > 0.2 ? `blur(${px(sourceBlur).toFixed(2)}px) ` : ''}drop-shadow(0 ${px(28)}px ${px(48)}px rgba(0,0,0,0.75))`,
-          }}
-        >
-          <Img
-            src={resolveAssetUrl(props.sourceAssetUrl)}
-            style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
-          />
-        </div>
+        {/* === HIT 3 STAGE: HEAVY DROP-IN SOLUTION OBJECT BATHED IN CLEAN CENITAL LIGHT === */}
+        {frame >= HIT_BEATS.whipStart && (() => {
+          const solX = solWorldX;
+          const solY = 535 + Math.sin(t * 1.35) * 7;
 
-        <div
-          style={{
-            position: 'absolute',
-            left: px(anchors.source.x - 210),
-            top: px(anchors.source.y + 280),
-            width: px(420),
-            height: px(64),
-            borderRadius: '50%',
-            background:
-              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.68) 0%, transparent 74%)',
-            opacity: sourceOpacity * 0.85,
-            filter: `blur(${px(18 + sourceBlur)}px)`,
-          }}
-        />
+          return (
+            <>
+              {/* Clean Architectural Overhead Cenital Spotlight Shaft strictly over the Solution */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: px(solX - 460),
+                  top: px(-240),
+                  width: px(920),
+                  height: px(1360),
+                  background:
+                    'conic-gradient(from 180deg at 50% 0%, transparent 154deg, rgba(196, 222, 255, 0.08) 170deg, rgba(242, 248, 255, 0.24) 180deg, rgba(196, 222, 255, 0.08) 190deg, transparent 206deg)',
+                  opacity: cleanLightBloom,
+                  filter: `blur(${px(24)}px)`,
+                  mixBlendMode: 'screen',
+                  pointerEvents: 'none',
+                }}
+              />
 
-        {/* TARGET OBJECT */}
-        <div
-          style={{
-            position: 'absolute',
-            left: px(anchors.target.x - 360),
-            top: px(anchors.target.y - 290 + targetFloatY),
-            width: px(720),
-            height: px(580),
-            borderRadius: '50%',
-            background: `radial-gradient(ellipse at 50% 48%, ${hexToRgba(props.accentColor, 0.14)} 0%, rgba(190, 218, 250, 0.08) 40%, transparent 72%)`,
-            opacity: clamp(camNow.focusDepth, 0, 1) * 0.9,
-            filter: `blur(${px(38)}px)`,
-            mixBlendMode: 'screen',
-          }}
-        />
+              {/* Crisp Alabaster Specular Rim Halo behind the Solution Object */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: px(solX - 360),
+                  top: px(solY - 290),
+                  width: px(720),
+                  height: px(580),
+                  borderRadius: '50%',
+                  background:
+                    'radial-gradient(ellipse at 50% 48%, rgba(232, 242, 255, 0.18) 0%, rgba(164, 196, 240, 0.06) 44%, transparent 72%)',
+                  opacity: cleanLightBloom,
+                  filter: `blur(${px(36)}px)`,
+                  mixBlendMode: 'screen',
+                }}
+              />
 
-        <div
-          style={{
-            position: 'absolute',
-            left: px(anchors.target.x - anchors.target.w / 2),
-            top: px(anchors.target.y - anchors.target.h / 2 + targetFloatY),
-            width: px(anchors.target.w),
-            height: px(anchors.target.h),
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: targetOpacity,
-            transform: `scale(${(0.95 + impactSpring * 0.07).toFixed(4)}) rotateY(${(Math.cos(t * 0.68) * -4.2).toFixed(2)}deg)`,
-            filter: `${targetBlur > 0.2 ? `blur(${px(targetBlur).toFixed(2)}px) ` : ''}drop-shadow(0 ${px(30)}px ${px(52)}px rgba(0,0,0,0.8))`,
-          }}
-        >
-          <Img
-            src={resolveAssetUrl(props.targetAssetUrl)}
-            style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
-          />
-        </div>
+              {/* 1px Precision Impact Shockwave Ring on Heavy Touchdown */}
+              {impactRingProg > 0 && impactRingProg < 1 && (
+                <svg
+                  viewBox="-2400 0 6800 1080"
+                  style={{
+                    position: 'absolute',
+                    left: px(-2400),
+                    top: 0,
+                    width: px(6800),
+                    height: px(1080),
+                    overflow: 'visible',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <g opacity={(1 - impactRingProg) * 0.72}>
+                    <circle
+                      cx={solX}
+                      cy={solY + 40}
+                      r={90 + impactRingProg * 380}
+                      fill="none"
+                      stroke={EDITORIAL_V3.colors.inkPrimary}
+                      strokeWidth={1.2}
+                    />
+                    <circle
+                      cx={solX}
+                      cy={solY + 40}
+                      r={50 + impactRingProg * 230}
+                      fill="none"
+                      stroke={props.accentColor}
+                      strokeWidth={1}
+                    />
+                  </g>
+                </svg>
+              )}
 
-        <div
-          style={{
-            position: 'absolute',
-            left: px(anchors.target.x - 240),
-            top: px(anchors.target.y + 265),
-            width: px(480),
-            height: px(66),
-            borderRadius: '50%',
-            background:
-              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.7) 0%, transparent 74%)',
-            opacity: targetOpacity * 0.85,
-            filter: `blur(${px(18 + targetBlur)}px)`,
-          }}
-        />
+              {/* Ground Shadow sharpening & widening as the Heavy Solution lands */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: px(solX - 250),
+                  top: px(solY + 260),
+                  width: px(500),
+                  height: px(68),
+                  borderRadius: '50%',
+                  background:
+                    'radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.8) 0%, transparent 74%)',
+                  transform: `scale(${(0.45 + dropSpring * 0.55).toFixed(3)})`,
+                  opacity: clamp(dropSpring, 0, 1) * 0.9,
+                  filter: `blur(${px(16 + (1 - clamp(dropSpring, 0, 1)) * 22)}px)`,
+                }}
+              />
+
+              {/* Heavy Solution PNG Dropping in with Physical Inertia */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: px(solX - 360),
+                  top: px(solY - 295 + solutionDropY),
+                  width: px(720),
+                  height: px(590),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: clamp(dropSpring * 1.4, 0, 1),
+                  transform: `rotate(${solutionDropRot.toFixed(2)}deg) rotateY(${(Math.cos(t * 0.65) * -4.2).toFixed(2)}deg)`,
+                  filter: `drop-shadow(0 ${px(32)}px ${px(56)}px rgba(0,0,0,0.85))`,
+                }}
+              >
+                <Img
+                  src={resolveAssetUrl(props.targetAssetUrl)}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                />
+              </div>
+            </>
+          );
+        })()}
       </AbsoluteFill>
     </Stage25D>
   );

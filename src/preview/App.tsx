@@ -28,11 +28,12 @@ const V4_VIDEOS: VideoDemo[] = [
     id: 'cause-effect',
     index: '02',
     name: 'CauseEffectFlow25D',
-    whenToUse: 'Giros narrativos PERO / POR LO TANTO entre problema real y solución.',
-    videoSrc: './videos/02_CauseEffectFlow25D_v4.mp4',
+    whenToUse:
+      '3 golpes cinematográficos: problema con alerta roja, whip-pan flash 0.4s y caída pesada de la solución.',
+    videoSrc: './videos/02_CauseEffectFlow25D_v4.mp4?r=4',
     downloadName: '02_CauseEffectFlow25D_v4.mp4',
     duration: '8.0s',
-    parametricTag: 'diagonal · whip-pan · top-left · snappy',
+    parametricTag: 'diagonal · whip-pan 0.4s · snappy',
     sfxCount: 5,
   },
   {
@@ -61,12 +62,13 @@ const V4_VIDEOS: VideoDemo[] = [
     id: 'time-passage',
     index: '05',
     name: 'TimePassage25D',
-    whenToUse: 'Saltos de tiempo con cambio atmosférico de luz, temperatura y reloj real.',
-    videoSrc: './videos/05_TimePassage25D_v4.mp4',
+    whenToUse:
+      'Tablero split-flap 2.5D inmersivo con aceleración con motion blur, cambio azul→ámbar→noche y frenón editorial.',
+    videoSrc: './videos/05_TimePassage25D_v4.mp4?r=4',
     downloadName: '05_TimePassage25D_v4.mp4',
     duration: '6.0s',
-    parametricTag: 'right · push-in · top-left · dramatic',
-    sfxCount: 3,
+    parametricTag: 'center · split-flap 2.5D · dramatic',
+    sfxCount: 4,
   },
   {
     id: 'multi-step',
