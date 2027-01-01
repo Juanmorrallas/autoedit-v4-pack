@@ -34,7 +34,10 @@ import {
   SPLIT_COMPARE_DURATION,
   SplitCompare25D,
   SplitCompare25DSchema,
+  THEME_SHOWCASE_DURATION,
   TIME_PASSAGE_DURATION,
+  ThemeShowcase25D,
+  ThemeShowcase25DSchema,
   TimePassage25D,
   TimePassage25DSchema,
   defaultActionMechanism25DProps,
@@ -48,17 +51,47 @@ import {
   defaultMultiStepPlan25DProps,
   defaultRouteMap25DProps,
   defaultSplitCompare25DProps,
+  defaultThemeShowcase25DProps,
   defaultTimePassage25DProps,
 } from '../components';
+import {
+  CAMERA_LOC_STAMP_DURATION,
+  CHALLENGE_HUD_BAR_DURATION,
+  CINEMATIC_FLASH_CUT_DURATION,
+  CLEAN_LOWER_THIRD_DURATION,
+  CameraLocStampOverlay,
+  CameraLocStampOverlaySchema,
+  ChallengeHudBarOverlay,
+  ChallengeHudBarOverlaySchema,
+  CinematicFlashCutOverlay,
+  CinematicFlashCutOverlaySchema,
+  CleanLowerThirdOverlay,
+  CleanLowerThirdOverlaySchema,
+  FLOATING_DATUM_TAG_DURATION,
+  FloatingDatumTagOverlay,
+  FloatingDatumTagOverlaySchema,
+  HAND_DRAWN_CALLOUT_DURATION,
+  HandDrawnCalloutOverlay,
+  HandDrawnCalloutOverlaySchema,
+  defaultCameraLocStampOverlayProps,
+  defaultChallengeHudBarOverlayProps,
+  defaultCinematicFlashCutOverlayProps,
+  defaultCleanLowerThirdOverlayProps,
+  defaultFloatingDatumTagOverlayProps,
+  defaultHandDrawnCalloutOverlayProps,
+} from '../overlays';
 import './fonts';
 
 /**
- * Remotion 4 Root for AutoEdit V4.5 Pack (12 parametric 2.5D editorial scenes + 4 atmospheres).
- * Base resolution: 1920x1080 @ 30fps (natively scalable to 720p previews or 4K UHD).
+ * Remotion 4 Root for AutoEdit V4.6 Pack:
+ * - 12 Full 2.5D Editorial Scenes (01-12)
+ * - 1 Theme Environment Showcase (13)
+ * - 6 Transparent Camera Overlays (14-19, 100% alpha by default for DaVinci Resolve ProRes 4444)
  */
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* 01-12: Full 2.5D Editorial Scenes */}
       <Composition
         id="AnatomyBreakdown25D"
         component={AnatomyBreakdown25D}
@@ -178,6 +211,80 @@ export const RemotionRoot: React.FC = () => {
         width={1920}
         height={1080}
         defaultProps={defaultChapterReveal25DProps}
+      />
+
+      {/* 13: 4-Theme Environment Showcase */}
+      <Composition
+        id="ThemeShowcase25D"
+        component={ThemeShowcase25D}
+        schema={ThemeShowcase25DSchema}
+        durationInFrames={THEME_SHOWCASE_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultThemeShowcase25DProps}
+      />
+
+      {/* 14-19: Transparent Camera Overlays (100% alpha by default) */}
+      <Composition
+        id="CameraLocStampOverlay"
+        component={CameraLocStampOverlay}
+        schema={CameraLocStampOverlaySchema}
+        durationInFrames={CAMERA_LOC_STAMP_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultCameraLocStampOverlayProps}
+      />
+      <Composition
+        id="CleanLowerThirdOverlay"
+        component={CleanLowerThirdOverlay}
+        schema={CleanLowerThirdOverlaySchema}
+        durationInFrames={CLEAN_LOWER_THIRD_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultCleanLowerThirdOverlayProps}
+      />
+      <Composition
+        id="HandDrawnCalloutOverlay"
+        component={HandDrawnCalloutOverlay}
+        schema={HandDrawnCalloutOverlaySchema}
+        durationInFrames={HAND_DRAWN_CALLOUT_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultHandDrawnCalloutOverlayProps}
+      />
+      <Composition
+        id="FloatingDatumTagOverlay"
+        component={FloatingDatumTagOverlay}
+        schema={FloatingDatumTagOverlaySchema}
+        durationInFrames={FLOATING_DATUM_TAG_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultFloatingDatumTagOverlayProps}
+      />
+      <Composition
+        id="ChallengeHudBarOverlay"
+        component={ChallengeHudBarOverlay}
+        schema={ChallengeHudBarOverlaySchema}
+        durationInFrames={CHALLENGE_HUD_BAR_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultChallengeHudBarOverlayProps}
+      />
+      <Composition
+        id="CinematicFlashCutOverlay"
+        component={CinematicFlashCutOverlay}
+        schema={CinematicFlashCutOverlaySchema}
+        durationInFrames={CINEMATIC_FLASH_CUT_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultCinematicFlashCutOverlayProps}
       />
     </>
   );

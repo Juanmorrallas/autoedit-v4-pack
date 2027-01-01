@@ -1,6 +1,7 @@
 export {
   EDITORIAL_V3,
   MOOD_PRESETS,
+  THEME_PROFILES,
   AccentColorSchema,
   CameraStyleSchema,
   LightOriginSchema,
@@ -8,14 +9,18 @@ export {
   PacingSchema,
   ParametricStageSchema,
   StageLayoutSchema,
+  ThemeProfileSchema,
   parametricStageFields,
   createSfxCue,
   getCameraStyleDrift,
   getMoodTheme,
   getSpringsForPacing,
+  getThemeProfile,
   hexToRgba,
   parseMixedHeadline,
   resolveAssetUrl,
+  resolveStageEnvironment,
+  resolveThemeAccent,
   useEditorialScale,
   type CameraStyle,
   type HeadlineSegment,
@@ -28,7 +33,10 @@ export {
   type SfxCueKind,
   type SpringPreset,
   type SpringSuite,
+  type StageEnvironmentConfig,
   type StageLayout,
+  type ThemeProfile,
 } from './theme/editorialV3';
 
 export * from './components';
+export * from './overlays';

@@ -1,69 +1,66 @@
 import React, { useMemo } from 'react';
-import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import {
   CameraStyle,
   EDITORIAL_V3,
   LightOrigin,
   MoodPreset,
   Pacing,
+  ThemeProfile,
   clamp,
   createSeededRandom,
   getCameraStyleDrift,
-  getMoodTheme,
   getSpringsForPacing,
   hexToRgba,
   parseMixedHeadline,
+  resolveAssetUrl,
+  resolveStageEnvironment,
   useEditorialScale,
 } from '../theme/editorialV3';
 
 export interface CameraState25D {
-  /** Horizontal camera offset in base-1920 pixels (positive shifts world left / camera moves right) */
   x: number;
-  /** Vertical camera offset in base-1920 pixels (positive shifts world up / camera moves down) */
   y: number;
-  /** Camera zoom multiplier (1 = neutral establishing shot) */
   zoom: number;
-  /** Subtle Dutch roll in degrees */
   rotateZ?: number;
-  /** Instantaneous horizontal velocity for directional whip-pan motion blur */
   velocityX?: number;
-  /** Instantaneous vertical velocity for directional whip-pan motion blur */
   velocityY?: number;
-  /** Optical focus plane in depth units (0 = hero midground, -1 = background, +1 = foreground) */
   focusDepth?: number;
 }
 
 export interface Stage25DProps {
   camera: CameraState25D;
-  /** Global atmosphere preset breaking the single industrial look */
+  /** Thematic environment profile (takes precedence over moodPreset when set) */
+  themeProfile?: ThemeProfile;
+  /** Optional real location frame blurred heavily behind stage (0.15-0.18 opacity) */
+  backdropBlurUrl?: string;
+  /** Backward-compatible atmosphere preset */
   moodPreset?: MoodPreset;
   /** Optional subtle HUD corner telemetry label */
   telemetryLabel?: string;
-  /** Volumetric overhead light beam intensity (0..1.5, default 1) */
+  /** Volumetric overhead light beam intensity */
   beamIntensity?: number;
   /** Parametric light source position */
   lightOrigin?: LightOrigin;
-  /** Parametric accent hex color (default #FF2E2E) */
+  /** Parametric accent hex color */
   accentColor?: string;
   /** Parametric camera motion signature */
   cameraStyle?: CameraStyle;
-  /** Accent glow intensity in atmosphere (0..1, default 0.32) */
+  /** Accent glow intensity in atmosphere */
   redAtmosphere?: number;
-  /** Optional dynamic atmospheric color wash (e.g. TimePassage25D dawn -> amber -> night) */
+  /** Optional dynamic atmospheric color wash */
   atmosphereWash?: {
     topColor: string;
     bottomColor: string;
     opacity: number;
   };
-  /** Optional subtle editorial halftone dot texture opacity (0..0.2, default 0) */
+  /** Optional subtle editorial halftone dot texture opacity */
   halftoneOpacity?: number;
   /** Deterministic seed for particle field */
   particleSeed?: number;
-  /** Unique filter ID prefix to avoid SVG ID collisions */
+  /** Unique filter ID prefix */
   filterPrefix?: string;
-  /** World-space 2.5D children (affected by camera transform & motion blur) */
   children: React.ReactNode;
-  /** Screen-space HUD / editorial typography children */
   hudOverlay?: React.ReactNode;
 }
 
@@ -82,11 +79,13 @@ interface AmbientParticle {
 
 export const Stage25D: React.FC<Stage25DProps> = ({
   camera,
+  themeProfile,
+  backdropBlurUrl,
   moodPreset = 'industrial-tech',
   telemetryLabel,
   beamIntensity = 1,
   lightOrigin = 'top-center',
-  accentColor = EDITORIAL_V3.colors.accentRed,
+  accentColor,
   cameraStyle = 'whip-pan',
   redAtmosphere = 0.32,
   atmosphereWash,
@@ -100,7 +99,8 @@ export const Stage25D: React.FC<Stage25DProps> = ({
   const { fps, durationInFrames } = useVideoConfig();
   const { scale, width, height, px } = useEditorialScale();
 
-  const mood = getMoodTheme(moodPreset);
+  const env = resolveStageEnvironment(themeProfile, moodPreset);
+  const resolvedAccent = accentColor ?? env.defaultAccent;
   const t = frame / fps;
   const durationSec = durationInFrames / fps;
   const drift = getCameraStyleDrift(cameraStyle, t, durationSec);
@@ -110,14 +110,12 @@ export const Stage25D: React.FC<Stage25DProps> = ({
   const camZoom = camera.zoom * (1 + drift.dZoom);
   const camRot = (camera.rotateZ ?? 0) + drift.dRot;
 
-  // Directional whip-pan motion blur derived from instantaneous camera velocity
   const vx = Math.abs(camera.velocityX ?? 0);
   const vy = Math.abs(camera.velocityY ?? 0);
   const blurX = clamp((vx - 10) * 0.14, 0, 14) * scale;
   const blurY = clamp((vy - 10) * 0.14, 0, 10) * scale;
   const hasMotionBlur = blurX > 0.35 || blurY > 0.35;
 
-  // Volumetric light beam geometry driven by parametric `lightOrigin` & `moodPreset`
   const beamSwayX = Math.sin(t * 0.45) * 3.0 - camX * 0.012;
   const beamPulse = (0.9 + Math.sin(t * 0.85) * 0.1) * beamIntensity;
 
@@ -135,7 +133,6 @@ export const Stage25D: React.FC<Stage25DProps> = ({
     }
   }, [lightOrigin]);
 
-  // Deterministic 3-plane atmospheric dust / organic water-mist bokeh particles
   const particles = useMemo<AmbientParticle[]>(() => {
     const rand = createSeededRandom(particleSeed);
     const list: AmbientParticle[] = [];
@@ -180,6 +177,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
 
   const motionFilterId = `${filterPrefix}-motion-blur`;
   const grainFilterId = `${filterPrefix}-sensor-grain`;
+  const causticFilterId = `${filterPrefix}-caustics`;
 
   const formatTimecode = () => {
     const secs = Math.floor(frame / fps);
@@ -190,7 +188,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: mood.bgDeep,
+        backgroundColor: env.bgDeep,
         overflow: 'hidden',
         fontFamily: EDITORIAL_V3.fonts.sans,
         color: EDITORIAL_V3.colors.inkPrimary,
@@ -213,35 +211,122 @@ export const Stage25D: React.FC<Stage25DProps> = ({
           <filter id={grainFilterId}>
             <feTurbulence
               type="fractalNoise"
-              baseFrequency={moodPreset === 'editorial-doc' ? '0.88' : '0.78'}
+              baseFrequency={env.id === 'editorial-doc' ? '0.88' : '0.78'}
               numOctaves="2"
               seed={grainSeed + 1}
               stitchTiles="stitch"
             />
             <feColorMatrix type="saturate" values="0" />
           </filter>
+          {env.caustics && (
+            <filter id={causticFilterId}>
+              <feTurbulence
+                type="turbulence"
+                baseFrequency="0.014 0.022"
+                numOctaves="2"
+                seed={7}
+              />
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 0.45  0 0 0 0 0.85  0 0 0 0 0.82  0 0 0 0.65 -0.18"
+              />
+            </filter>
+          )}
         </defs>
       </svg>
 
-      {/* 1. Mood-Driven Deep Studio Backdrop */}
+      {/* 1. Theme/Mood Deep Studio Backdrop */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 88% 72% at ${lightConfig.bgSpotX} ${lightConfig.bgSpotY}, ${mood.bgSpot} 0%, ${mood.bgMid} 44%, ${mood.bgDeep} 100%)`,
+          background: `radial-gradient(ellipse 88% 72% at ${lightConfig.bgSpotX} ${lightConfig.bgSpotY}, ${env.bgSpot} 0%, ${env.bgMid} 44%, ${env.bgDeep} 100%)`,
         }}
       />
 
-      {/* High-energy dramatic cutting side glare */}
-      {moodPreset === 'high-energy' && (
+      {/* Optional Blurred Real-Location Backdrop (breathes real episode colors at 0.16 opacity) */}
+      {backdropBlurUrl && (
+        <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+          <Img
+            src={resolveAssetUrl(backdropBlurUrl)}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(1.16) translate3d(${(-camX * 0.03 * scale).toFixed(1)}px, ${(-camY * 0.03 * scale).toFixed(1)}px, 0)`,
+              filter: `blur(${px(36)}px) saturate(1.12)`,
+              opacity: 0.165,
+            }}
+          />
+          {/* Keep dark studio grounding over blurred frame so foreground PNGs never get muddy */}
+          <AbsoluteFill
+            style={{
+              background: `radial-gradient(ellipse 75% 70% at 50% 45%, rgba(6, 10, 14, 0.25) 0%, ${hexToRgba(env.bgDeep, 0.72)} 100%)`,
+            }}
+          />
+        </AbsoluteFill>
+      )}
+
+      {/* THEME LAYER: Fishing / Outdoor Subtle Animated Underwater Caustics */}
+      {env.caustics && (
+        <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+          <div
+            style={{
+              position: 'absolute',
+              inset: -120,
+              filter: `url(#${causticFilterId}) blur(${px(6)}px)`,
+              opacity: 0.12,
+              mixBlendMode: 'screen',
+              transform: `translate3d(${(Math.sin(t * 0.55) * 48 * scale).toFixed(1)}px, ${(Math.cos(t * 0.42) * 32 * scale).toFixed(1)}px, 0) scale(1.12)`,
+            }}
+          />
+          {/* Subtle dappled sunlit water shafts piercing from top */}
+          {[22, 46, 68].map((leftPos, idx) => (
+            <div
+              key={idx}
+              style={{
+                position: 'absolute',
+                top: -height * 0.14,
+                left: `${leftPos + Math.sin(t * 0.35 + idx * 1.4) * 2.5}%`,
+                width: px(160 + idx * 45),
+                height: height * 1.15,
+                transformOrigin: '50% 0%',
+                transform: `rotate(${(8 - idx * 6 + Math.sin(t * 0.4 + idx) * 1.8).toFixed(2)}deg)`,
+                background:
+                  'linear-gradient(180deg, rgba(255, 236, 186, 0.13) 0%, rgba(145, 218, 212, 0.05) 55%, transparent 90%)',
+                filter: `blur(${px(18)}px)`,
+                mixBlendMode: 'screen',
+              }}
+            />
+          ))}
+        </AbsoluteFill>
+      )}
+
+      {/* THEME LAYER: Workshop / 3D Subtle 1px CAD Blueprint Micro-Grid & Caliper Ticks */}
+      {env.cadGrid && (
         <AbsoluteFill
           style={{
-            background: `linear-gradient(112deg, ${hexToRgba(accentColor, 0.08)} 0%, transparent 28%, transparent 74%, rgba(235, 244, 255, 0.085) 100%)`,
+            pointerEvents: 'none',
+            backgroundImage: `linear-gradient(rgba(255, 224, 196, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 224, 196, 0.055) 1px, transparent 1px)`,
+            backgroundSize: `${px(72)}px ${px(72)}px`,
+            maskImage:
+              'radial-gradient(ellipse 76% 72% at 50% 50%, rgba(0,0,0,0.85) 10%, rgba(0,0,0,0) 85%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 76% 72% at 50% 50%, rgba(0,0,0,0.85) 10%, rgba(0,0,0,0) 85%)',
+            transform: `translate3d(${(-camX * 0.12 * scale).toFixed(1)}px, ${(-camY * 0.12 * scale).toFixed(1)}px, 0)`,
+          }}
+        />
+      )}
+
+      {/* THEME LAYER: High-Energy / Kinetic Sport Hard Cutting Side Glare */}
+      {env.highEnergyGlare && (
+        <AbsoluteFill
+          style={{
+            background: `linear-gradient(112deg, ${hexToRgba(resolvedAccent, 0.09)} 0%, transparent 28%, transparent 74%, rgba(235, 244, 255, 0.09) 100%)`,
             mixBlendMode: 'screen',
             pointerEvents: 'none',
           }}
         />
       )}
 
-      {/* Optional atmospheric color-temperature wash */}
       {atmosphereWash && atmosphereWash.opacity > 0.005 && (
         <AbsoluteFill
           style={{
@@ -252,14 +337,12 @@ export const Stage25D: React.FC<Stage25DProps> = ({
         />
       )}
 
-      {/* Subtle architectural horizon depth falloff */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(180deg, rgba(0,0,0,0) 58%, ${mood.horizonTint} 84%, ${mood.bgDeep} 100%)`,
+          background: `linear-gradient(180deg, rgba(0,0,0,0) 58%, ${env.horizonTint} 84%, ${env.bgDeep} 100%)`,
         }}
       />
 
-      {/* Optional subtle editorial halftone micro-dot texture */}
       {halftoneOpacity > 0.005 && (
         <AbsoluteFill
           style={{
@@ -275,17 +358,48 @@ export const Stage25D: React.FC<Stage25DProps> = ({
         />
       )}
 
-      {/* Subtle accent atmospheric underglow */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 46% 34% at ${52 - camX * 0.015}% ${54 - camY * 0.015}%, ${hexToRgba(accentColor, 0.072 * redAtmosphere)} 0%, ${hexToRgba(accentColor, 0)} 72%)`,
+          background: `radial-gradient(ellipse 46% 34% at ${52 - camX * 0.015}% ${54 - camY * 0.015}%, ${hexToRgba(resolvedAccent, 0.072 * redAtmosphere)} 0%, ${hexToRgba(resolvedAccent, 0)} 72%)`,
           mixBlendMode: 'screen',
         }}
       />
 
-      {/* 2. Animated Volumetric Light System driven by `lightOrigin` & `moodPreset` */}
+      {/* 2. Animated Volumetric Light System */}
       <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
-        {lightConfig.isRim ? (
+        {env.hardVerticalBeam ? (
+          <>
+            {/* Kinetic-sport razor-hard vertical light shaft */}
+            <div
+              style={{
+                position: 'absolute',
+                top: -height * 0.08,
+                left: '50%',
+                width: width * 0.34,
+                height: height * 1.18,
+                transform: `translateX(-50%) translateX(${beamSwayX * 0.5}%)`,
+                background:
+                  'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 26%, rgba(255,255,255,0.26) 50%, rgba(255,255,255,0.08) 74%, transparent 100%)',
+                opacity: beamPulse,
+                filter: `blur(${px(10)}px)`,
+                mixBlendMode: 'screen',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: '50%',
+                width: px(3),
+                height: height,
+                transform: 'translateX(-50%)',
+                background: `linear-gradient(180deg, rgba(255,255,255,0.35) 0%, ${hexToRgba(resolvedAccent, 0.25)} 60%, transparent 100%)`,
+                filter: `blur(${px(2)}px)`,
+                mixBlendMode: 'screen',
+              }}
+            />
+          </>
+        ) : lightConfig.isRim ? (
           <>
             <div
               style={{
@@ -295,7 +409,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                 width: width * 0.85,
                 height: height * 0.82,
                 transform: `translate(-50%, -50%) translateX(${beamSwayX * 0.8}%)`,
-                background: `radial-gradient(ellipse 52% 48% at 50% 50%, ${mood.innerShaftCore} 0%, ${mood.innerShaftMid} 44%, transparent 74%)`,
+                background: `radial-gradient(ellipse 52% 48% at 50% 50%, ${env.innerShaftCore} 0%, ${env.innerShaftMid} 44%, transparent 74%)`,
                 opacity: beamPulse,
                 filter: `blur(${px(28)}px)`,
                 mixBlendMode: 'screen',
@@ -309,7 +423,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                 width: width * 1.1,
                 height: height * 0.14,
                 transform: `translate(-50%, -50%) rotate(${Math.sin(t * 0.35) * 1.2}deg)`,
-                background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${mood.innerShaftCore} 0%, ${hexToRgba(accentColor, 0.07 * beamPulse)} 45%, transparent 78%)`,
+                background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${env.innerShaftCore} 0%, ${hexToRgba(resolvedAccent, 0.07 * beamPulse)} 45%, transparent 78%)`,
                 filter: `blur(${px(20)}px)`,
                 mixBlendMode: 'screen',
               }}
@@ -326,7 +440,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                 height: height * 1.32,
                 transformOrigin: '50% 0%',
                 transform: `translateX(-50%) translateX(${beamSwayX}%) rotate(${(lightConfig.angleDeg + Math.sin(t * 0.35) * 1.4).toFixed(2)}deg)`,
-                background: `conic-gradient(from 180deg at 50% 0%, transparent 152deg, ${mood.beamOuter} 166deg, ${mood.beamMid} 175deg, ${mood.beamCore} 180deg, ${mood.beamMid} 185deg, ${mood.beamOuter} 194deg, transparent 208deg)`,
+                background: `conic-gradient(from 180deg at 50% 0%, transparent 152deg, ${env.beamOuter} 166deg, ${env.beamMid} 175deg, ${env.beamCore} 180deg, ${env.beamMid} 185deg, ${env.beamOuter} 194deg, transparent 208deg)`,
                 opacity: beamPulse,
                 filter: `blur(${px(24)}px)`,
                 mixBlendMode: 'screen',
@@ -341,7 +455,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                 height: height * 1.08,
                 transformOrigin: '50% 0%',
                 transform: `translateX(-50%) translateX(${beamSwayX * 1.25}%) rotate(${(lightConfig.angleDeg * 0.85).toFixed(2)}deg)`,
-                background: `radial-gradient(ellipse 48% 82% at 50% 0%, ${mood.innerShaftCore} 0%, ${mood.innerShaftMid} 48%, transparent 78%)`,
+                background: `radial-gradient(ellipse 48% 82% at 50% 0%, ${env.innerShaftCore} 0%, ${env.innerShaftMid} 48%, transparent 78%)`,
                 opacity: beamPulse,
                 filter: `blur(${px(14)}px)`,
                 mixBlendMode: 'screen',
@@ -358,7 +472,7 @@ export const Stage25D: React.FC<Stage25DProps> = ({
             width: width * 0.72,
             height: height * 0.28,
             transform: `translateX(-50%) translateX(${-camX * 0.06 * scale}px)`,
-            background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${mood.floorSpill} 0%, transparent 72%)`,
+            background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${env.floorSpill} 0%, transparent 72%)`,
             opacity: beamPulse,
             mixBlendMode: 'screen',
           }}
@@ -372,9 +486,11 @@ export const Stage25D: React.FC<Stage25DProps> = ({
           .map((p) => {
             const parallax = 1 + p.depth * 0.55;
             const organicSway =
-              moodPreset === 'outdoor-field' ? Math.sin(t * 1.1 + p.phase) * 1.4 : 0;
-            const pxX = (p.x + t * p.driftSpeedX * mood.particleDriftMult + organicSway + 100) % 100;
-            const pxY = (p.y - t * p.driftSpeedY * mood.particleDriftMult + 100) % 100;
+              env.caustics || env.id === 'outdoor-field'
+                ? Math.sin(t * 0.9 + p.phase) * 1.8
+                : 0;
+            const pxX = (p.x + t * p.driftSpeedX * env.particleDriftMult + organicSway + 100) % 100;
+            const pxY = (p.y - t * p.driftSpeedY * env.particleDriftMult + 100) % 100;
             const shiftX = -camX * parallax * 0.28 * scale;
             const shiftY = -camY * parallax * 0.28 * scale;
             const twinkle = 0.65 + 0.35 * Math.sin(t * 1.8 + p.phase);
@@ -390,15 +506,15 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                   position: 'absolute',
                   left: `${pxX}%`,
                   top: `${pxY}%`,
-                  width: px(p.size * mood.particleScale),
-                  height: px(p.size * mood.particleScale),
+                  width: px(p.size * env.particleScale),
+                  height: px(p.size * env.particleScale),
                   borderRadius: '50%',
-                  backgroundColor: p.isAccent ? accentColor : mood.particleLight,
+                  backgroundColor: p.isAccent ? resolvedAccent : env.particleLight,
                   opacity: p.opacity * twinkle,
                   transform: `translate3d(${shiftX}px, ${shiftY}px, 0)`,
                   filter: dofBlur > 0.3 ? `blur(${dofBlur.toFixed(1)}px)` : undefined,
                   boxShadow: p.isAccent
-                    ? `0 0 ${px(10)}px ${hexToRgba(accentColor, 0.45)}`
+                    ? `0 0 ${px(10)}px ${hexToRgba(resolvedAccent, 0.45)}`
                     : `0 0 ${px(6)}px rgba(255, 245, 230, 0.28)`,
                 }}
               />
@@ -431,8 +547,8 @@ export const Stage25D: React.FC<Stage25DProps> = ({
           .filter((p) => p.depth > 0.4)
           .map((p) => {
             const parallax = 1.6 + p.depth * 0.9;
-            const pxX = (p.x + t * p.driftSpeedX * 1.6 * mood.particleDriftMult + 100) % 100;
-            const pxY = (p.y - t * p.driftSpeedY * 1.5 * mood.particleDriftMult + 100) % 100;
+            const pxX = (p.x + t * p.driftSpeedX * 1.6 * env.particleDriftMult + 100) % 100;
+            const pxY = (p.y - t * p.driftSpeedY * 1.5 * env.particleDriftMult + 100) % 100;
             const shiftX = -camX * parallax * 0.45 * scale;
             const shiftY = -camY * parallax * 0.45 * scale;
             const bokehBlur = (4.5 + p.depth * 4.5) * scale;
@@ -444,10 +560,10 @@ export const Stage25D: React.FC<Stage25DProps> = ({
                   position: 'absolute',
                   left: `${pxX}%`,
                   top: `${pxY}%`,
-                  width: px(p.size * mood.particleScale),
-                  height: px(p.size * mood.particleScale),
+                  width: px(p.size * env.particleScale),
+                  height: px(p.size * env.particleScale),
                   borderRadius: '50%',
-                  backgroundColor: p.isAccent ? accentColor : mood.particleLight,
+                  backgroundColor: p.isAccent ? resolvedAccent : env.particleLight,
                   opacity: p.opacity * 0.85,
                   transform: `translate3d(${shiftX}px, ${shiftY}px, 0)`,
                   filter: `blur(${bokehBlur.toFixed(1)}px)`,
@@ -460,6 +576,57 @@ export const Stage25D: React.FC<Stage25DProps> = ({
       {/* 6. Screen-Space Editorial Typography & Technical HUD Overlay */}
       {hudOverlay && (
         <AbsoluteFill style={{ pointerEvents: 'none' }}>{hudOverlay}</AbsoluteFill>
+      )}
+
+      {/* THEME LAYER: Workshop Discreet Caliper Edge Ticks */}
+      {env.caliperTicks && (
+        <AbsoluteFill style={{ pointerEvents: 'none', opacity: 0.28 }}>
+          <div
+            style={{
+              position: 'absolute',
+              left: px(22),
+              top: px(220),
+              bottom: px(220),
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            {Array.from({ length: 17 }, (_, i) => (
+              <div
+                key={i}
+                style={{
+                  width: px(i % 4 === 0 ? 14 : 6),
+                  height: Math.max(1, px(1)),
+                  backgroundColor: i % 8 === 0 ? resolvedAccent : EDITORIAL_V3.colors.hairline,
+                }}
+              />
+            ))}
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              right: px(22),
+              top: px(220),
+              bottom: px(220),
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+            }}
+          >
+            {Array.from({ length: 17 }, (_, i) => (
+              <div
+                key={i}
+                style={{
+                  width: px(i % 4 === 0 ? 14 : 6),
+                  height: Math.max(1, px(1)),
+                  backgroundColor: i % 8 === 0 ? resolvedAccent : EDITORIAL_V3.colors.hairline,
+                }}
+              />
+            ))}
+          </div>
+        </AbsoluteFill>
       )}
 
       {/* Subtle Technical Corner Framing Marks */}
@@ -554,11 +721,11 @@ export const Stage25D: React.FC<Stage25DProps> = ({
         />
       </AbsoluteFill>
 
-      {/* 7. Optical Finishing: Mood Halation + Optical Vignette + Fine Sensor Film Grain */}
+      {/* 7. Optical Finishing: Halation + Vignette + Fine Sensor Film Grain */}
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
-          background: `radial-gradient(ellipse 64% 48% at 50% 42%, ${mood.halationWarm} 0%, ${hexToRgba(accentColor, 0.018)} 42%, transparent 74%)`,
+          background: `radial-gradient(ellipse 64% 48% at 50% 42%, ${env.halationWarm} 0%, ${hexToRgba(resolvedAccent, 0.018)} 42%, transparent 74%)`,
           mixBlendMode: 'screen',
         }}
       />
@@ -566,14 +733,14 @@ export const Stage25D: React.FC<Stage25DProps> = ({
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
-          background: `radial-gradient(ellipse 76% 74% at 50% 50%, rgba(0, 0, 0, 0) 46%, rgba(3, 5, 8, ${(mood.vignetteEdgeAlpha * 0.54).toFixed(2)}) 80%, rgba(2, 3, 5, ${mood.vignetteEdgeAlpha.toFixed(2)}) 100%)`,
+          background: `radial-gradient(ellipse 76% 74% at 50% 50%, rgba(0, 0, 0, 0) 46%, rgba(3, 5, 8, ${(env.vignetteEdgeAlpha * 0.54).toFixed(2)}) 80%, rgba(2, 3, 5, ${env.vignetteEdgeAlpha.toFixed(2)}) 100%)`,
         }}
       />
 
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
-          opacity: mood.grainOpacity,
+          opacity: env.grainOpacity,
           mixBlendMode: 'overlay',
           overflow: 'hidden',
         }}

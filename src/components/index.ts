@@ -76,13 +76,14 @@ export {
   ActionMechanism25D,
   ActionMechanism25DSchema,
   ActionAssetSchema,
-  InteractionModeSchema,
+  ActionModeSchema,
+  XrayCalloutSchema,
   ACTION_MECHANISM_DURATION,
   defaultActionMechanism25DProps,
   getActionMechanismSfxCues,
   type ActionMechanism25DProps,
   type ActionAsset,
-  type InteractionMode,
+  type ActionMode,
 } from './ActionMechanism25D';
 
 export {
@@ -135,3 +136,12 @@ export {
   getChapterRevealSfxCues,
   type ChapterReveal25DProps,
 } from './ChapterReveal25D';
+
+export {
+  ThemeShowcase25D,
+  ThemeShowcase25DSchema,
+  THEME_SHOWCASE_DURATION,
+  defaultThemeShowcase25DProps,
+  getThemeShowcaseSfxCues,
+  type ThemeShowcase25DProps,
+} from './ThemeShowcase25D';

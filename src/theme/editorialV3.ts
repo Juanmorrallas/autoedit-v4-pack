@@ -2,10 +2,18 @@ import { staticFile, useVideoConfig } from 'remotion';
 import { z } from 'zod';
 
 /**
- * AutoEdit V4.5 — Editorial Cinematic Visual DNA + Dynamic Atmosphere Engine
- * Supports 4 interchangeable cinematic atmospheres (`moodPreset`), parametric camera/layout/lighting,
- * mixed Apple Keynote typography, and zero-PowerPoint restraint.
+ * AutoEdit V4.6 — Editorial Cinematic Visual DNA + 4 Thematic Environments
+ * Supports both `themeProfile` (base-studio, fishing-outdoor, workshop-tech, kinetic-sport)
+ * and backward-compatible `moodPreset`, plus real blurred-location backdrop (`backdropBlurUrl`).
  */
+
+export const ThemeProfileSchema = z.enum([
+  'base-studio',
+  'fishing-outdoor',
+  'workshop-tech',
+  'kinetic-sport',
+]);
+export type ThemeProfile = z.infer<typeof ThemeProfileSchema>;
 
 export const MoodPresetSchema = z.enum([
   'industrial-tech',
@@ -49,10 +57,11 @@ export const AccentColorSchema = z
   .default('#FF2E2E');
 
 /**
- * Reusable parametric stage fields spread into every 2.5D scene Zod schema
- * so AutoEdit V3/V4 can dynamically vary atmosphere, layout, camera, lighting, accent, and pacing.
+ * Reusable parametric stage fields spread into every 2.5D scene Zod schema.
  */
 export const parametricStageFields = {
+  themeProfile: ThemeProfileSchema.optional(),
+  backdropBlurUrl: z.string().optional(),
   moodPreset: MoodPresetSchema.default('industrial-tech'),
   layout: StageLayoutSchema.default('left'),
   cameraStyle: CameraStyleSchema.default('whip-pan'),
@@ -64,8 +73,8 @@ export const parametricStageFields = {
 export const ParametricStageSchema = z.object(parametricStageFields);
 export type ParametricStageProps = z.infer<typeof ParametricStageSchema>;
 
-export interface MoodThemeConfig {
-  id: MoodPreset;
+export interface StageEnvironmentConfig {
+  id: string;
   bgDeep: string;
   bgMid: string;
   bgSpot: string;
@@ -85,11 +94,19 @@ export interface MoodThemeConfig {
   halationWarm: string;
   springStiffnessMult: number;
   springMassMult: number;
+  /** Environmental texture layers */
+  caustics?: boolean;
+  cadGrid?: boolean;
+  caliperTicks?: boolean;
+  hardVerticalBeam?: boolean;
+  highEnergyGlare?: boolean;
 }
 
-export const MOOD_PRESETS: Record<MoodPreset, MoodThemeConfig> = {
-  'industrial-tech': {
-    id: 'industrial-tech',
+export type MoodThemeConfig = StageEnvironmentConfig;
+
+export const THEME_PROFILES: Record<ThemeProfile, StageEnvironmentConfig> = {
+  'base-studio': {
+    id: 'base-studio',
     bgDeep: '#07090C',
     bgMid: '#0A0E14',
     bgSpot: '#101722',
@@ -110,6 +127,81 @@ export const MOOD_PRESETS: Record<MoodPreset, MoodThemeConfig> = {
     springStiffnessMult: 1.0,
     springMassMult: 1.0,
   },
+  'fishing-outdoor': {
+    id: 'fishing-outdoor',
+    bgDeep: '#061317',
+    bgMid: '#091B20',
+    bgSpot: '#0E2830',
+    horizonTint: 'rgba(12, 36, 42, 0.52)',
+    defaultAccent: '#E8A838',
+    beamCore: 'rgba(255, 232, 174, 0.19)',
+    beamMid: 'rgba(172, 226, 218, 0.1)',
+    beamOuter: 'rgba(84, 168, 176, 0.045)',
+    innerShaftCore: 'rgba(255, 240, 198, 0.22)',
+    innerShaftMid: 'rgba(164, 218, 212, 0.085)',
+    floorSpill: 'rgba(232, 188, 108, 0.11)',
+    particleLight: 'rgba(246, 238, 206, 0.92)',
+    particleScale: 1.32,
+    particleDriftMult: 0.78,
+    vignetteEdgeAlpha: 0.72,
+    grainOpacity: 0.042,
+    halationWarm: 'rgba(244, 210, 138, 0.058)',
+    springStiffnessMult: 0.92,
+    springMassMult: 1.08,
+    caustics: true,
+  },
+  'workshop-tech': {
+    id: 'workshop-tech',
+    bgDeep: '#0B0D10',
+    bgMid: '#101318',
+    bgSpot: '#191D24',
+    horizonTint: 'rgba(28, 30, 34, 0.5)',
+    defaultAccent: '#FF5526',
+    beamCore: 'rgba(255, 222, 184, 0.17)',
+    beamMid: 'rgba(245, 176, 120, 0.085)',
+    beamOuter: 'rgba(190, 132, 86, 0.032)',
+    innerShaftCore: 'rgba(255, 232, 202, 0.2)',
+    innerShaftMid: 'rgba(245, 166, 108, 0.075)',
+    floorSpill: 'rgba(255, 164, 104, 0.095)',
+    particleLight: 'rgba(255, 232, 208, 0.88)',
+    particleScale: 0.92,
+    particleDriftMult: 0.85,
+    vignetteEdgeAlpha: 0.8,
+    grainOpacity: 0.062,
+    halationWarm: 'rgba(255, 198, 146, 0.05)',
+    springStiffnessMult: 1.06,
+    springMassMult: 0.96,
+    cadGrid: true,
+    caliperTicks: true,
+  },
+  'kinetic-sport': {
+    id: 'kinetic-sport',
+    bgDeep: '#050507',
+    bgMid: '#08090C',
+    bgSpot: '#12141B',
+    horizonTint: 'rgba(16, 18, 26, 0.48)',
+    defaultAccent: '#FF2E2E',
+    beamCore: 'rgba(255, 255, 255, 0.22)',
+    beamMid: 'rgba(216, 228, 250, 0.095)',
+    beamOuter: 'rgba(145, 170, 215, 0.03)',
+    innerShaftCore: 'rgba(255, 255, 255, 0.26)',
+    innerShaftMid: 'rgba(220, 232, 255, 0.09)',
+    floorSpill: 'rgba(240, 246, 255, 0.12)',
+    particleLight: 'rgba(255, 255, 255, 0.96)',
+    particleScale: 0.88,
+    particleDriftMult: 1.5,
+    vignetteEdgeAlpha: 0.9,
+    grainOpacity: 0.054,
+    halationWarm: 'rgba(255, 236, 236, 0.04)',
+    springStiffnessMult: 1.32,
+    springMassMult: 0.8,
+    hardVerticalBeam: true,
+    highEnergyGlare: true,
+  },
+};
+
+export const MOOD_PRESETS: Record<MoodPreset, StageEnvironmentConfig> = {
+  'industrial-tech': THEME_PROFILES['base-studio'],
   'outdoor-field': {
     id: 'outdoor-field',
     bgDeep: '#091315',
@@ -133,24 +225,10 @@ export const MOOD_PRESETS: Record<MoodPreset, MoodThemeConfig> = {
     springMassMult: 1.06,
   },
   'high-energy': {
+    ...THEME_PROFILES['kinetic-sport'],
     id: 'high-energy',
-    bgDeep: '#050608',
-    bgMid: '#090B0F',
-    bgSpot: '#141822',
-    horizonTint: 'rgba(18, 22, 32, 0.46)',
-    defaultAccent: '#FF2E2E',
-    beamCore: 'rgba(246, 250, 255, 0.18)',
-    beamMid: 'rgba(202, 220, 248, 0.09)',
-    beamOuter: 'rgba(145, 175, 225, 0.035)',
-    innerShaftCore: 'rgba(255, 255, 255, 0.21)',
-    innerShaftMid: 'rgba(210, 228, 255, 0.08)',
-    floorSpill: 'rgba(215, 230, 255, 0.1)',
-    particleLight: 'rgba(240, 246, 255, 0.96)',
-    particleScale: 0.92,
-    particleDriftMult: 1.45,
-    vignetteEdgeAlpha: 0.88,
-    grainOpacity: 0.056,
-    halationWarm: 'rgba(255, 232, 228, 0.045)',
+    hardVerticalBeam: false,
+    highEnergyGlare: true,
     springStiffnessMult: 1.22,
     springMassMult: 0.86,
   },
@@ -178,8 +256,38 @@ export const MOOD_PRESETS: Record<MoodPreset, MoodThemeConfig> = {
   },
 };
 
-export function getMoodTheme(moodPreset: MoodPreset = 'industrial-tech'): MoodThemeConfig {
+export function getMoodTheme(moodPreset: MoodPreset = 'industrial-tech'): StageEnvironmentConfig {
   return MOOD_PRESETS[moodPreset] ?? MOOD_PRESETS['industrial-tech'];
+}
+
+export function getThemeProfile(themeProfile: ThemeProfile = 'base-studio'): StageEnvironmentConfig {
+  return THEME_PROFILES[themeProfile] ?? THEME_PROFILES['base-studio'];
+}
+
+/**
+ * Resolves the active stage environment: `themeProfile` takes priority when explicitly
+ * provided; otherwise falls back cleanly to `moodPreset` for 100% backward compatibility.
+ */
+export function resolveStageEnvironment(
+  themeProfile?: ThemeProfile,
+  moodPreset: MoodPreset = 'industrial-tech'
+): StageEnvironmentConfig {
+  if (themeProfile) {
+    return getThemeProfile(themeProfile);
+  }
+  return getMoodTheme(moodPreset);
+}
+
+/**
+ * Resolves accent color for overlays/components adapting automatically to `themeProfile`.
+ */
+export function resolveThemeAccent(
+  themeProfile?: ThemeProfile,
+  explicitAccent?: string
+): string {
+  if (explicitAccent) return explicitAccent;
+  if (themeProfile) return getThemeProfile(themeProfile).defaultAccent;
+  return EDITORIAL_V3.colors.accentRed;
 }
 
 export interface SpringPreset {
@@ -235,12 +343,13 @@ export const EDITORIAL_V3 = {
 } as const;
 
 /**
- * Returns dynamically tuned spring physics for the selected editorial pacing
- * and optional `moodPreset` (e.g. 'high-energy' tightens & accelerates springs).
+ * Returns dynamically tuned spring physics for the selected editorial pacing,
+ * optional `moodPreset`, and optional `themeProfile`.
  */
 export function getSpringsForPacing(
   pacing: Pacing = 'editorial',
-  moodPreset: MoodPreset = 'industrial-tech'
+  moodPreset: MoodPreset = 'industrial-tech',
+  themeProfile?: ThemeProfile
 ): SpringSuite {
   const base: SpringSuite =
     pacing === 'snappy'
@@ -261,15 +370,15 @@ export function getSpringsForPacing(
           }
         : EDITORIAL_V3.springs;
 
-  const mood = getMoodTheme(moodPreset);
-  if (mood.springStiffnessMult === 1 && mood.springMassMult === 1) {
+  const env = resolveStageEnvironment(themeProfile, moodPreset);
+  if (env.springStiffnessMult === 1 && env.springMassMult === 1) {
     return base;
   }
 
   const tune = (s: SpringPreset): SpringPreset => ({
     damping: s.damping,
-    stiffness: Math.round(s.stiffness * mood.springStiffnessMult),
-    mass: Number((s.mass * mood.springMassMult).toFixed(2)),
+    stiffness: Math.round(s.stiffness * env.springStiffnessMult),
+    mass: Number((s.mass * env.springMassMult).toFixed(2)),
   });
 
   return {
@@ -281,9 +390,6 @@ export function getSpringsForPacing(
   };
 }
 
-/**
- * Converts a 6-digit hex color to an rgba() string safely for glows, halation, and beams.
- */
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = (hex || EDITORIAL_V3.colors.accentRed).replace('#', '').trim();
   const valid = /^[0-9A-Fa-f]{6}$/.test(clean) ? clean : 'FF2E2E';
@@ -293,10 +399,6 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1).toFixed(4)})`;
 }
 
-/**
- * Computes subtle continuous organic camera motion tailored to the chosen `cameraStyle`,
- * guaranteeing the frame is never static.
- */
 export function getCameraStyleDrift(
   cameraStyle: CameraStyle,
   tSec: number,
@@ -352,7 +454,9 @@ export type SfxCueKind =
   | 'marker_stroke'
   | 'fail_buzz'
   | 'success_chime'
-  | 'route_ping';
+  | 'route_ping'
+  | 'scanner_pass'
+  | 'flash_cut';
 
 export interface SfxCue {
   id: string;
@@ -381,10 +485,6 @@ export function createSfxCue(
   };
 }
 
-/**
- * Returns responsive scale factor relative to base 1920x1080 canvas.
- * Ensures pixel-exact scaling across 720p mobile preview, 1080p HD, and 4K UHD exports.
- */
 export function useEditorialScale(): {
   scale: number;
   width: number;
@@ -408,10 +508,6 @@ export interface HeadlineSegment {
   isAccent: boolean;
 }
 
-/**
- * Parses editorial headlines where words wrapped in *asterisks* render
- * in Italic Serif Accent color. Also supports an optional fallback `accentWord`.
- */
 export function parseMixedHeadline(
   rawText: string,
   accentWord?: string
@@ -441,9 +537,6 @@ export function parseMixedHeadline(
   return [{ text: rawText, isAccent: false }];
 }
 
-/**
- * Deterministic pseudo-random generator (Mulberry32) for flicker-free Remotion frames.
- */
 export function createSeededRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -455,10 +548,6 @@ export function createSeededRandom(seed: number): () => number {
   };
 }
 
-/**
- * Resolves demo or local asset URLs safely under Remotion staticFile(),
- * Vite `base: './'`, GitHub Pages subpaths, and Cloudflare Pages.
- */
 export function resolveAssetUrl(url: string): string {
   if (!url) return url;
   if (/^(https?:|data:|blob:|\/)/i.test(url)) {
