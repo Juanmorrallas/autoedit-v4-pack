@@ -3,17 +3,20 @@ export {
   MOOD_PRESETS,
   THEME_PROFILES,
   AccentColorSchema,
+  AspectModeSchema,
   CameraStyleSchema,
   LightOriginSchema,
   MoodPresetSchema,
   PacingSchema,
   ParametricStageSchema,
+  SafeZoneModeSchema,
   StageLayoutSchema,
   ThemeProfileSchema,
   parametricStageFields,
   createSfxCue,
   getCameraStyleDrift,
   getMoodTheme,
+  getSafeZoneInsets,
   getSpringsForPacing,
   getThemeProfile,
   hexToRgba,
@@ -22,6 +25,7 @@ export {
   resolveStageEnvironment,
   resolveThemeAccent,
   useEditorialScale,
+  type AspectMode,
   type CameraStyle,
   type HeadlineSegment,
   type LightOrigin,
@@ -29,6 +33,8 @@ export {
   type MoodThemeConfig,
   type Pacing,
   type ParametricStageProps,
+  type SafeZoneInsets,
+  type SafeZoneMode,
   type SfxCue,
   type SfxCueKind,
   type SpringPreset,
@@ -40,3 +46,4 @@ export {
 
 export * from './components';
 export * from './overlays';
+export * from './subject_fx';

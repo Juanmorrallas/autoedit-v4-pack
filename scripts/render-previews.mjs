@@ -59,6 +59,26 @@ const PREVIEW_SCENES = [
       previewBackdropAfterUrl: './demo/backdrops/workshop-bench.jpg',
     },
   },
+  {
+    compositionId: 'OrbitHeadWords25D',
+    outputName: '20_SubjectFX_OrbitHeadWords_v4.mp4',
+  },
+  {
+    compositionId: 'SpatialTiltCaptionsOverlay',
+    outputName: '21_SubjectFX_SpatialTiltCaptions_v4.mp4',
+    inputProps: {
+      previewBackdropUrl: './demo/subject/demo_subject_bg.png',
+      previewSubjectCutoutUrl: './demo/subject/demo_subject_cutout.png',
+    },
+  },
+  {
+    compositionId: 'BrandDepthCutout25D',
+    outputName: '22_SubjectFX_BrandDepthCutout_v4.mp4',
+  },
+  {
+    compositionId: 'FaceTrackHudOverlay',
+    outputName: '23_SubjectFX_FaceTrackHud_v4.mp4',
+  },
 ];
 
 function detectBrowserExecutable() {

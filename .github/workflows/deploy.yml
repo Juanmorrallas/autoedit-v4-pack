@@ -34,13 +34,16 @@ jobs:
       - name: Typecheck & build Vite bundle
         run: npm run build
 
-      - name: Verify demo assets and all 19 v4 MP4 previews in dist
+      - name: Verify demo assets and all 23 v4 MP4 previews in dist
         run: |
           for f in camera-lens chronograph precision-tool field-flashlight mechanical-bearing torque-driver steel-gear-hub titanium-bolt carbon-carabiner; do
             test -f "dist/demo/${f}.png"
           done
           for b in lake-dawn workshop-bench road-outdoor; do
             test -f "dist/demo/backdrops/${b}.jpg"
+          done
+          for s in demo_subject_bg demo_subject_cutout; do
+            test -f "dist/demo/subject/${s}.png"
           done
           for v in \
             01_AnatomyBreakdown25D_v4.mp4 \
@@ -61,7 +64,11 @@ jobs:
             16_Overlay_HandDrawnCallout_v4.mp4 \
             17_Overlay_FloatingDatumTag_v4.mp4 \
             18_Overlay_ChallengeHudBar_v4.mp4 \
-            19_Overlay_CinematicFlashCut_v4.mp4; do
+            19_Overlay_CinematicFlashCut_v4.mp4 \
+            20_SubjectFX_OrbitHeadWords_v4.mp4 \
+            21_SubjectFX_SpatialTiltCaptions_v4.mp4 \
+            22_SubjectFX_BrandDepthCutout_v4.mp4 \
+            23_SubjectFX_FaceTrackHud_v4.mp4; do
             test -f "dist/videos/${v}"
           done
 

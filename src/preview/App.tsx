@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 
-type SectionId = 'all' | 'scenes' | 'themes' | 'overlays';
+type SectionId = 'all' | 'scenes' | 'themes' | 'overlays' | 'subject';
 
 interface VideoDemo {
   id: string;
   index: string;
   name: string;
-  section: 'scenes' | 'themes' | 'overlays';
+  section: 'scenes' | 'themes' | 'overlays' | 'subject';
   badge: string;
-  badgeTone: 'default' | 'outdoor' | 'workshop' | 'sport' | 'doc' | 'alpha';
+  badgeTone: 'default' | 'outdoor' | 'workshop' | 'sport' | 'doc' | 'alpha' | 'subject';
   whenToUse: string;
   videoSrc: string;
   downloadName: string;
@@ -273,6 +273,65 @@ const OVERLAY_VIDEOS: VideoDemo[] = [
   },
 ];
 
+const SUBJECT_FX_VIDEOS: VideoDemo[] = [
+  {
+    id: 'sfx-orbit-words',
+    index: '20',
+    name: 'OrbitHeadWords25D',
+    section: 'subject',
+    badge: 'RVM depth · 16:9 / 9:16',
+    badgeTone: 'subject',
+    whenToUse:
+      'Órbita 3D real alrededor de la cabeza: palabras detrás con blur óptico (z < 0) y nítidas al cruzar delante (z >= 0).',
+    videoSrc: './videos/20_SubjectFX_OrbitHeadWords_v4.mp4',
+    downloadName: '20_SubjectFX_OrbitHeadWords_v4.mp4',
+    duration: '6.0s',
+    sfxCount: 3,
+  },
+  {
+    id: 'sfx-spatial-captions',
+    index: '21',
+    name: 'SpatialTiltCaptionsOverlay',
+    section: 'subject',
+    badge: 'alpha · Reels / YT safe',
+    badgeTone: 'alpha',
+    whenToUse:
+      'Subtítulos espaciales inclinados en perspectiva 3D en espacio negativo con safeZoneMode para YouTube 16:9 y Reels 9:16.',
+    videoSrc: './videos/21_SubjectFX_SpatialTiltCaptions_v4.mp4',
+    downloadName: '21_SubjectFX_SpatialTiltCaptions_v4.mp4',
+    duration: '6.0s',
+    sfxCount: 3,
+  },
+  {
+    id: 'sfx-brand-cutout',
+    index: '22',
+    name: 'BrandDepthCutout25D',
+    section: 'subject',
+    badge: 'base-studio · RVM depth',
+    badgeTone: 'subject',
+    whenToUse:
+      'Corte conceptual 100% paleta de marca (cero crema): sujeto monocromo con titular detrás y cinta arquitectónica cruzando delante/detrás.',
+    videoSrc: './videos/22_SubjectFX_BrandDepthCutout_v4.mp4',
+    downloadName: '22_SubjectFX_BrandDepthCutout_v4.mp4',
+    duration: '5.0s',
+    sfxCount: 3,
+  },
+  {
+    id: 'sfx-face-track',
+    index: '23',
+    name: 'FaceTrackHudOverlay',
+    section: 'subject',
+    badge: 'MediaPipe JSON · RVM',
+    badgeTone: 'subject',
+    whenToUse:
+      'Mira abierta de 1px siguiendo el rostro con spring amortiguado, telemetría mono y cifra gigante detrás del sujeto.',
+    videoSrc: './videos/23_SubjectFX_FaceTrackHud_v4.mp4',
+    downloadName: '23_SubjectFX_FaceTrackHud_v4.mp4',
+    duration: '5.0s',
+    sfxCount: 3,
+  },
+];
+
 const VideoGrid: React.FC<{ items: VideoDemo[] }> = ({ items }) => (
   <div className="ae-video-grid">
     {items.map((demo) => (
@@ -331,8 +390,8 @@ export const App: React.FC = () => {
       <header className="ae-gallery-header">
         <div className="ae-brand">
           <span className="ae-brand-title">AUTOEDIT</span>
-          <span className="ae-brand-accent">V4.6 Pack</span>
-          <span className="ae-brand-tag">· 19 PREVIAS MP4</span>
+          <span className="ae-brand-accent">V4.7 Pack</span>
+          <span className="ae-brand-tag">· 23 PREVIAS MP4</span>
         </div>
         <span className="ae-pill">720P H.264 NATIVO · iOS SAFARI</span>
       </header>
@@ -344,7 +403,7 @@ export const App: React.FC = () => {
           data-active={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
         >
-          Todas (19)
+          Todas (23)
         </button>
         <button
           type="button"
@@ -369,6 +428,14 @@ export const App: React.FC = () => {
           onClick={() => setActiveTab('overlays')}
         >
           Overlays Alfa (14–19)
+        </button>
+        <button
+          type="button"
+          className="ae-sec-tab"
+          data-active={activeTab === 'subject'}
+          onClick={() => setActiveTab('subject')}
+        >
+          Sujeto FX (20–23)
         </button>
       </nav>
 
@@ -402,10 +469,20 @@ export const App: React.FC = () => {
             <VideoGrid items={OVERLAY_VIDEOS} />
           </section>
         )}
+
+        {(activeTab === 'all' || activeTab === 'subject') && (
+          <section className="ae-section-block">
+            <div className="ae-section-head">
+              <h2 className="ae-section-title">Efectos Conceptuales sobre Sujeto (20–23)</h2>
+              <span className="ae-section-note">100% identidad editorial · RVM + MediaPipe · 16:9 / 9:16</span>
+            </div>
+            <VideoGrid items={SUBJECT_FX_VIDEOS} />
+          </section>
+        )}
       </main>
 
       <footer className="ae-gallery-footer">
-        <code>src/components/</code> (01–13) + <code>src/overlays/</code> (14–19) · Ver <code>INTEGRATION_NOTES.md</code> para export ProRes 4444 con canal alfa.
+        <code>src/components/</code> (01–13) · <code>src/overlays/</code> (14–19) · <code>src/subject_fx/</code> (20–23) · Ver <code>INTEGRATION_NOTES.md</code> para RVM, MediaPipe y 9:16.
       </footer>
     </div>
   );

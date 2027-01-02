@@ -80,13 +80,32 @@ import {
   defaultFloatingDatumTagOverlayProps,
   defaultHandDrawnCalloutOverlayProps,
 } from '../overlays';
+import {
+  BRAND_DEPTH_CUTOUT_DURATION,
+  BrandDepthCutout25D,
+  BrandDepthCutout25DSchema,
+  FACE_TRACK_HUD_DURATION,
+  FaceTrackHudOverlay,
+  FaceTrackHudOverlaySchema,
+  ORBIT_HEAD_WORDS_DURATION,
+  OrbitHeadWords25D,
+  OrbitHeadWords25DSchema,
+  SPATIAL_TILT_CAPTIONS_DURATION,
+  SpatialTiltCaptionsOverlay,
+  SpatialTiltCaptionsOverlaySchema,
+  defaultBrandDepthCutout25DProps,
+  defaultFaceTrackHudOverlayProps,
+  defaultOrbitHeadWords25DProps,
+  defaultSpatialTiltCaptionsOverlayProps,
+} from '../subject_fx';
 import './fonts';
 
 /**
- * Remotion 4 Root for AutoEdit V4.6 Pack:
+ * Remotion 4 Root for AutoEdit V4.7 Pack:
  * - 12 Full 2.5D Editorial Scenes (01-12)
  * - 1 Theme Environment Showcase (13)
  * - 6 Transparent Camera Overlays (14-19, 100% alpha by default for DaVinci Resolve ProRes 4444)
+ * - 4 Conceptual Subject FX (20-23, RVM cutout + MediaPipe tracking + 16:9 / 9:16 safe zones)
  */
 export const RemotionRoot: React.FC = () => {
   return (
@@ -285,6 +304,48 @@ export const RemotionRoot: React.FC = () => {
         width={1920}
         height={1080}
         defaultProps={defaultCinematicFlashCutOverlayProps}
+      />
+
+      {/* 20-23: Conceptual Subject FX (RVM cutout + MediaPipe tracking + 16:9 / 9:16) */}
+      <Composition
+        id="OrbitHeadWords25D"
+        component={OrbitHeadWords25D}
+        schema={OrbitHeadWords25DSchema}
+        durationInFrames={ORBIT_HEAD_WORDS_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultOrbitHeadWords25DProps}
+      />
+      <Composition
+        id="SpatialTiltCaptionsOverlay"
+        component={SpatialTiltCaptionsOverlay}
+        schema={SpatialTiltCaptionsOverlaySchema}
+        durationInFrames={SPATIAL_TILT_CAPTIONS_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultSpatialTiltCaptionsOverlayProps}
+      />
+      <Composition
+        id="BrandDepthCutout25D"
+        component={BrandDepthCutout25D}
+        schema={BrandDepthCutout25DSchema}
+        durationInFrames={BRAND_DEPTH_CUTOUT_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultBrandDepthCutout25DProps}
+      />
+      <Composition
+        id="FaceTrackHudOverlay"
+        component={FaceTrackHudOverlay}
+        schema={FaceTrackHudOverlaySchema}
+        durationInFrames={FACE_TRACK_HUD_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={defaultFaceTrackHudOverlayProps}
       />
     </>
   );

@@ -51,6 +51,40 @@ export type LightOrigin = z.infer<typeof LightOriginSchema>;
 export const PacingSchema = z.enum(['snappy', 'editorial', 'dramatic']);
 export type Pacing = z.infer<typeof PacingSchema>;
 
+export const AspectModeSchema = z.enum(['16:9', '9:16']);
+export type AspectMode = z.infer<typeof AspectModeSchema>;
+
+export const SafeZoneModeSchema = z.enum(['youtube-16x9', 'reels-9x16']);
+export type SafeZoneMode = z.infer<typeof SafeZoneModeSchema>;
+
+export interface SafeZoneInsets {
+  topPct: number;
+  bottomPct: number;
+  leftPct: number;
+  rightPct: number;
+}
+
+/**
+ * Returns safe-zone margins (in % of viewport) so captions & HUD elements never collide
+ * with YouTube chrome or Instagram Reels / YouTube Shorts right/bottom UI buttons.
+ */
+export function getSafeZoneInsets(mode: SafeZoneMode): SafeZoneInsets {
+  if (mode === 'reels-9x16') {
+    return {
+      topPct: 14,
+      bottomPct: 23,
+      leftPct: 7,
+      rightPct: 17,
+    };
+  }
+  return {
+    topPct: 7,
+    bottomPct: 9,
+    leftPct: 5,
+    rightPct: 5,
+  };
+}
+
 export const AccentColorSchema = z
   .string()
   .regex(/^#[0-9A-Fa-f]{6}$/, 'Use a 6-digit hex color like #FF2E2E')

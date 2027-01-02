@@ -309,6 +309,12 @@ body {
   background: rgba(120, 210, 235, 0.08);
 }
 
+.ae-mood-badge[data-tone='subject'] {
+  border-color: rgba(255, 46, 46, 0.5);
+  color: #ff6666;
+  background: rgba(255, 46, 46, 0.1);
+}
+
 .ae-download-btn {
   display: inline-flex;
   align-items: center;
